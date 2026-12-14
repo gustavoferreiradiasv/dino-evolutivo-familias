@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dino Evolutivo por Famílias Independentes</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a31;--panel2:#18223f;--line:#26335a;--txt:#e6ecff;--mut:#93a0c8;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:1500px;margin:0 auto;padding:14px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;justify-content:space-between;gap:12px 18px}
+h1{font-size:20px;margin:0;letter-spacing:.2px}
+.sub{color:var(--mut);font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;font-weight:600}
+.pill.run{color:var(--ok);border-color:var(--ok)}.pill.wait{color:var(--warn);border-color:var(--warn)}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1050px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut)}
+canvas{display:block;width:100%;border-radius:8px;background:#0e1630}
+#game,#playCanvas{aspect-ratio:900/260}
+#chart{height:340px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.card small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.card b{font-size:18px}
+.mastery{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;align-items:center}
+@media(max-width:700px){.mastery{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:4px 10px;border-radius:8px;font-weight:700;background:var(--panel2);border:1px solid var(--line)}
+.badge.ok{background:#064e3b;border-color:var(--ok);color:#a7f3d0}.badge.warn{background:#4a3a07;border-color:var(--warn);color:#fde68a}
+.bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+button,select,input{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.primary{background:#0369a1;border-color:var(--acc);font-weight:700}
+button.warn{border-color:var(--warn);color:var(--warn)}button.bad{border-color:var(--bad);color:var(--bad)}
+button.on{background:#0c4a6e;border-color:var(--acc);color:#fff}
+input[type=number]{width:84px}
+label.f{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:2px}
+.roster{display:flex;flex-wrap:wrap;gap:5px}
+.rchip{display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font-size:11px;cursor:pointer}
+.rchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.rchip.dead{opacity:.35;text-decoration:line-through}.rchip.lead{border-color:var(--warn)}
+.rchip.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.rchip.ok{border-color:var(--ok)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tabs button{padding:6px 10px;font-size:12.5px}
+.tabs button.active{background:#0c4a6e;border-color:var(--acc)}
+.tabpane{display:none}.tabpane.active{display:block}
+.tbl-wrap{max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:5px 7px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel2);color:var(--mut);z-index:1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+#logList{max-height:480px;overflow:auto;font-size:12px}
+.lg{padding:3px 0;border-bottom:1px solid var(--line)}
+.lg .t{color:var(--mut)}.lg.marco{color:#fde68a}.lg.fam{color:#c4b5fd}.lg.acao{color:#7dd3fc}
+.lg.mut{color:#f0abfc}.lg.obst{color:#fdba74}
+.note{color:var(--mut);font-size:12px}
+#toast{position:fixed;right:14px;bottom:14px;background:var(--panel2);border:1px solid var(--acc);padding:8px 12px;border-radius:10px;display:none;max-width:360px;z-index:9}
+#errBox{display:none;background:#450a0a;border:1px solid var(--bad);color:#fecaca;padding:8px;border-radius:8px;margin-bottom:10px;font-size:12px}
+.chk{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt);cursor:pointer}
+.chk input{width:auto}
+.nomut{color:var(--ok);font-weight:600;font-size:12px}
+tr.sel td{background:#0c2540}
+.mini{padding:2px 8px;font-size:11px}
+#famBody td:first-child{white-space:nowrap}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap;margin-left:4px;padding-left:10px;border-left:1px solid var(--line)}
+.card2{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.card2 h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.toggles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
+.tg{display:flex;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.tg:has(input:checked){border-color:var(--acc);background:#0c2540}
+.tg input{width:auto}.tg small{display:block;color:var(--mut);font-size:11px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;align-items:end}
+.fgrid input,.fgrid select{width:100%}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="errBox"></div>
+<header class="top">
+ <div class="brand">
+  <h1>🦖 Dino Evolutivo por Famílias Independentes</h1>
+  <span id="statusChip" class="pill wait">Aguardando início</span>
+  <span class="nomut" id="mutBadge">Sem mutação automática</span>
+ </div>
+ <div class="ctrl">
+  <button id="btnStart" class="primary">▶ Iniciar</button>
+  <button id="btnStep">Avançar 1 geração</button>
+  <button id="btnReset" class="bad">Resetar</button>
+  <span id="speedBtns" class="seg"></span>
+ </div>
+</header>
+<div class="grid">
+<section>
+ <div class="panel"><canvas id="game" data-ar="0.2889"></canvas></div>
+ <div class="metrics">
+  <div class="card"><small>Geração</small><b id="mGen">1</b></div>
+  <div class="card"><small>Famílias vivas</small><b id="mAlive">0/0</b></div>
+  <div class="card"><small>Sobrevivência</small><b id="mSurv">0%</b></div>
+  <div class="card"><small>Recorde (obst.)</small><b id="mRecord">0</b></div>
+  <div class="card"><small>Velocidade</small><b id="mSpeed">6.0</b></div>
+  <div class="card"><small>Distância</small><b id="mDist">0 m</b></div>
+ </div>
+ <div class="panel">
+  <h3>Domínio — 100% das famílias sobrevivendo</h3>
+  <div class="mastery">
+   <div><span id="msStatus" class="badge">Em evolução</span><div class="bar"><i id="msBar"></i></div>
+    <div class="note" id="msStable"></div><div class="note" id="msGoalTxt"></div></div>
+   <div><div class="note">Gerações até 100% (fase atual)</div><b id="msGens" style="font-size:20px">—</b>
+    <div class="note">Sequência: <span id="msStreak">0/4</span></div><div class="note">Fase: <span id="msPhase"></span></div></div>
+   <div><div class="note">Tempo até 100% (simulado · real)</div><b id="msTime" style="font-size:16px">—</b>
+    <div class="note">Total da simulação: <span id="msTotal">00m 00s</span> · real <span id="msReal">00m 00s</span></div></div>
+  </div>
+ </div>
+ <div class="panel"><h3>Famílias · clique para selecionar</h3><div id="roster" class="roster"></div></div>
+</section>
+<aside class="panel">
+ <div class="tabs" id="tabs">
+  <button data-tab="fam" class="active">Famílias &amp; Adaptação</button>
+  <button data-tab="obs">Obstáculos &amp; Pulo Duplo</button>
+  <button data-tab="lab">Laboratório &amp; Treino</button>
+  <button data-tab="chart">Gráfico</button>
+  <button data-tab="play">Jogar Você</button>
+  <button data-tab="log">Registro</button>
+ </div>
+
+ <div id="tab-fam" class="tabpane active">
+  <div id="sumBox" class="note"></div>
+  <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Família · cor</th><th>Representante</th><th>Resultado (ger. atual/última)</th><th>Obst.</th><th>Sequência</th><th>Adaptação total<br>(anos)</th><th>Pulos duplos<br>(últ./total)</th><th>Treino</th><th>Mut. manuais</th><th></th></tr></thead><tbody id="famBody"></tbody></table></div>
+ </div>
+
+ <div id="tab-obs" class="tabpane">
+  <div class="card2">
+   <h4>Obstáculos opcionais</h4>
+   <div class="note">Base sempre ativa: cactos pequenos/grandes (1–3). Ao ativar, o obstáculo entra no sorteio do mapa e é lançado na pista agora.</div>
+   <div class="toggles">
+    <label class="tg"><input type="checkbox" id="optLow"><span><b>Pterodáctilo baixo</b><small>exige pular</small></span></label>
+    <label class="tg"><input type="checkbox" id="optMid"><span><b>Pterodáctilo médio</b><small>exige abaixar</small></span></label>
+    <label class="tg"><input type="checkbox" id="optHigh"><span><b>Pterodáctilo alto</b><small>não pular</small></span></label>
+    <label class="tg"><input type="checkbox" id="optWall"><span><b>Cacto parede</b><small>4–5 cactos</small></span></label>
+    <label class="tg"><input type="checkbox" id="optGiant"><span><b>Cacto gigante</b><small>alto e largo</small></span></label>
+    <label class="tg"><input type="checkbox" id="optSpikes"><span><b>Fileira de espinhos grande</b><small>salto cronometrado ou duplo</small></span></label>
+   </div>
+  </div>
+  <div class="card2">
+   <h4>Lançar agora na pista</h4>
+   <div class="row">
+    <label class="f">Obstáculo específico
+     <select id="selObsType">
+      <option value="wall">Cacto parede (4–5 cactos)</option>
+      <option value="giant">Cacto gigante (alto/largo)</option>
+      <option value="pLow">Pterodáctilo baixo (pular)</option>
+      <option value="pMid">Pterodáctilo médio (abaixar)</option>
+      <option value="pHigh">Pterodáctilo alto (não pular)</option>
+      <option value="spikesRow">Fileira de espinhos grande</option>
+     </select>
+    </label>
+    <button id="btnSpawnSpec" class="primary">⚡ Ativar e lançar agora</button>
+    <button id="btnAddObs">+ Próximo da sequência</button>
+   </div>
+   <div class="note" id="addHint"></div>
+  </div>
+  <div class="card2">
+   <h4>Dificuldade e meta</h4>
+   <div class="fgrid">
+    <label class="f">Aceleração (×0,001)<input type="number" id="optAccel" step="0.1" min="0" max="5"></label>
+    <label class="f">Vel. máxima<input type="number" id="optMaxSpeed" min="8" max="18"></label>
+    <label class="f">Densidade<select id="optDensity"><option value="0.15">Alta</option><option value="0.9">Média</option><option value="1.6">Baixa</option></select></label>
+    <label class="f">Meta (obstáculos)<input type="number" id="optGoal" min="5" max="300"></label>
+    <label class="f">Gerações seguidas (K)<input type="number" id="optK" min="1" max="10"></label>
+    <label class="f">Famílias (4–12, ao resetar)<input type="number" id="optNFam" min="4" max="12"></label>
+   </div>
+  </div>
+  <div class="card2">
+   <h4>Pulo duplo</h4>
+   <div class="note">Cada salto a partir do chão dá <b>1 carga aérea</b>; ela recarrega ao tocar o solo. Para o 2º pulo é preciso uma <b>nova pressão</b> no ar (segurar o botão não conta). Não há regra pronta: a rede recebe 3 sensores extras (carga disponível, 2º pulo já usado, pulo apertado no tick anterior) e descobre sozinha, por reforço, quando usar cada pulo. A <b>fileira de espinhos</b> pede um salto simples bem cronometrado (janela de ~4 ticks na velocidade inicial) ou o pulo duplo.</div>
+   <div class="note" id="djInfo" style="margin-top:6px"></div>
+  </div>
+ </div>
+
+ <div id="tab-lab" class="tabpane">
+  <div class="card2">
+   <h4>Mutação manual</h4>
+   <div class="note">O genoma <b>não sofre mutação automática</b>: só muda pelo treino por reforço (ajuste direcionado de pesos) e pelos botões abaixo, aplicados no início da próxima geração.</div>
+   <div class="fgrid" style="margin-top:8px">
+    <label class="f">Família alvo<select id="labTarget"></select></label>
+    <label class="f">σ (intensidade)<input type="number" id="optSigma" step="0.05" min="0.02" max="1.5"></label>
+    <label class="f">% de pesos<input type="number" id="optRate" min="1" max="60"></label>
+   </div>
+   <div class="row" style="margin-top:8px">
+    <button id="btnMutAll" class="warn">Mutar todas as famílias</button>
+    <button id="btnMutSel" class="warn">Mutar família selecionada</button>
+    <button id="btnPulse" class="warn">Pulso forte de mutação</button>
+    <button id="btnRand" class="bad">Randomizar genoma</button>
+   </div>
+   <div id="labState" class="note"></div>
+  </div>
+  <div class="card2">
+   <h4>Treino por reforço</h4>
+   <div class="fgrid">
+    <label class="chk"><input type="checkbox" id="optTrain"> Treino ligado</label>
+    <label class="f">Episódios por geração<input type="number" id="optTrainEps" min="1" max="40"></label>
+    <label class="f">Taxa de aprendizado<input type="number" id="optLr" step="0.005" min="0.001" max="0.2"></label>
+   </div>
+  </div>
+  <div class="card2">
+   <h4>Cérebros</h4>
+   <div class="row" style="margin:0">
+    <button id="btnExport">Exportar cérebros (JSON)</button>
+    <button id="btnImport">Importar cérebros (JSON)</button>
+    <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+   </div>
+  </div>
+ </div>
+
+ <div id="tab-chart" class="tabpane">
+  <div class="row"><button id="chSurv" class="on">Sobrevivência (%)</button><button id="chObst">Obstáculos</button><button id="chDist">Distância (m)</button></div>
+  <canvas id="chart"></canvas>
+ </div>
+ <div id="tab-play" class="tabpane">
+  <canvas id="playCanvas" data-ar="0.2889"></canvas>
+  <div class="row" style="margin-top:8px"><b id="plScore">0 m</b><span class="note" id="plInfo"></span></div>
+  <div class="note"><b>Espaço</b> / <b>↑</b> pula · <b>aperte de novo no ar</b> para o <b>pulo duplo</b> (solte e pressione outra vez; segurar não conta) · <b>↓</b> abaixa (no ar, cai mais rápido) · após perder, <b>Espaço</b> reinicia. Usa os mesmos obstáculos ativos da simulação, inclusive a fileira de espinhos. A simulação fica pausada enquanto você joga.</div>
+ </div>
+ <div id="tab-log" class="tabpane">
+  <div class="row" id="logFilters"></div>
+  <div id="logList"></div>
+ </div>
+</aside>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+//#ENGINE_START
+const W=900,H=260,GROUND_Y=214,DINO_X=70;
+const TICK_MS=1000/60;
+const TICKS_PER_YEAR=3600; // 1 minuto simulado (60s * 60 ticks) = 1 ano evolutivo
+const GRAVITY=0.62,JUMP_V=11.8,FAST_FALL=3,AIR_TICKS=Math.ceil(2*JUMP_V/GRAVITY);
+const START_SPEED=6,MAX_SPEED=13;
+const STAND={dx:4,w:34,h:42},DUCK={dx:2,w:48,h:24};
+const PTERO_W=44,PTERO_H=28;
+const TIER_YB={low:4,mid:30,high:62};
+const ARCH=[17,10,6,3];const NIN=17;
+const JUMP2_V=8.6;
+const NEURONS=[];let GENOME_SIZE=0;
+(function(){let off=0;for(let l=1;l<ARCH.length;l++){for(let n=0;n<ARCH[l];n++){NEURONS.push({off:off,nin:ARCH[l-1]});off+=ARCH[l-1]+1;}}GENOME_SIZE=off;})();
+const _bufs=ARCH.map(n=>new Float32Array(n));
+const OUT=new Float32Array(3);
+function clamp(v,a,b){return v<a?a:v>b?b:v;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gauss(r){let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function hslToHex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12;const a=s*Math.min(l,1-l);const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));const x=v=>Math.round(255*v).toString(16).padStart(2,'0');return '#'+x(f(0))+x(f(8))+x(f(4));}
+function famHue(f){return (f*137.508+205)%360;}
+function famCode(f){return 'FAM-'+String(f).padStart(2,'0');}
+function brainColor(f,v){return hslToHex(famHue(f)+((v%7)-3)*2.5,72+(v%3)*6,50+((v>>2)%5)*3.5);}
+function fmtYears(ticks){
+  const y=ticks/TICKS_PER_YEAR;
+  const val=y>=10?y.toFixed(1):y.toFixed(2);
+  return val.replace('.',',')+' '+(Math.abs(y-1)<0.005?'ano':'anos');
+}
+function forward(g,inp,out){
+  let prev=inp,off=0;const L=ARCH.length;
+  for(let l=1;l<L;l++){
+    const nIn=ARCH[l-1],nOut=ARCH[l],last=(l===L-1),cur=last?out:_bufs[l];
+    for(let j=0;j<nOut;j++){
+      let s=g[off+nIn];
+      for(let i=0;i<nIn;i++)s+=g[off+i]*prev[i];
+      off+=nIn+1;cur[j]=last?s:Math.tanh(s);
+    }
+    prev=cur;
+  }
+}
+function policyGenome(r){
+  const g=new Float32Array(GENOME_SIZE);const last=ARCH.length-2;
+  for(const n of NEURONS){
+    const isOut=(n.off>=GENOME_SIZE-(ARCH[last]+1)*ARCH[last+1]);
+    const sd=(isOut?0.3:1.5)/Math.sqrt(n.nin);
+    for(let i=0;i<n.nin;i++)g[n.off+i]=gauss(r)*sd;
+    g[n.off+n.nin]=gauss(r)*0.1;
+  }
+  return g;
+}
+function mutateGenome(g,rate,sigma,r){let ch=0;for(let i=0;i<g.length;i++){if(r()<rate){g[i]=clamp(g[i]+gauss(r)*sigma,-6,6);ch++;}}return ch;}
+function makeDino(brain,idx){
+  return {brain:brain,idx:idx,alive:true,human:false,y:0,vy:0,ducking:false,passed:0,duckCredits:0,duckFlag:false,
+    blind:0,jumps:0,djAvail:1,djUsed:0,djCount:0,prevJump:false,fxTick:-99,fxY:0,pteroPassed:0,deathDist:0,deathTick:0,killer:null,fit:0,finished:false,rec:null};
+}
+function rollGap(w,cfg){return w.speed*(AIR_TICKS+10)*1.05*(1+w.rng()*cfg.gapRand);}
+function buildObstacle(w,x,kind){
+  const r=w.rng,o={id:w.nid++,x:x,passed:false};
+  if(kind==='pLow'||kind==='pMid'||kind==='pHigh'){
+    const tier=kind==='pLow'?'low':(kind==='pMid'?'mid':'high');
+    o.type=1;o.tier=tier;o.w=PTERO_W;o.h=PTERO_H;o.yb=TIER_YB[tier];o.n=1;o.size='';
+    o.hx0=5;o.hx1=o.w-5;o.hy0=o.yb+4;o.hy1=o.yb+o.h-4;
+  }else if(kind==='wall'){
+    const n=4+(r()<0.4?1:0),uw=16;
+    o.type=0;o.tier='';o.size='W';o.n=n;o.w=uw*n;o.h=34;o.yb=0;
+    o.hx0=2;o.hx1=o.w-2;o.hy0=0;o.hy1=o.h-3;
+  }else if(kind==='spikesRow'){
+    const n=7+((r()*3)|0),uw=15;
+    o.type=0;o.tier='';o.size='P';o.n=n;o.w=uw*n;o.h=46;o.yb=0;
+    o.hx0=4;o.hx1=o.w-4;o.hy0=0;o.hy1=o.h-6;
+  }else if(kind==='giant'){
+    const n=1+(r()<0.35?1:0),uw=26;
+    o.type=0;o.tier='';o.size='G';o.n=n;o.w=uw*n;o.h=62;o.yb=0;
+    o.hx0=2;o.hx1=o.w-2;o.hy0=0;o.hy1=o.h-3;
+  }else{
+    const q2=r(),n=q2<0.5?1:(q2<0.8?2:3),large=r()<0.45,uw=large?24:17;
+    o.type=0;o.tier='';o.size=large?'L':'S';o.n=n;o.w=uw*n;o.h=large?50:34;o.yb=0;
+    o.hx0=2;o.hx1=o.w-2;o.hy0=0;o.hy1=o.h-3;
+  }
+  return o;
+}
+function makeObstacle(w,cfg,x){
+  const pool=['base','base'];
+  if(cfg.wall)pool.push('wall');
+  if(cfg.giant)pool.push('giant');
+  if(cfg.spikesRow)pool.push('spikesRow');
+  if(cfg.pLow)pool.push('pLow');
+  if(cfg.pMid)pool.push('pMid');
+  if(cfg.pHigh)pool.push('pHigh');
+  const kind=pool[(w.rng()*pool.length)|0];
+  return buildObstacle(w,x,kind);
+}
+function injectObstacleNow(sim,kind){
+  if(!sim||sim.over)return;
+  const w=sim.world,cfg=sim.cfg;
+  const safeGap=w.speed*(AIR_TICKS+12)*1.08;
+  const x=Math.max(W+10,w.lastRight+safeGap);
+  const o=buildObstacle(w,x,kind);
+  w.obstacles.push(o);
+  w.lastRight=x+o.w;
+  w.gap=rollGap(w,cfg);
+}
+function collide(d,o){
+  const hb=(d.ducking&&d.y<=0)?DUCK:STAND;
+  const dl=DINO_X+hb.dx,dr=dl+hb.w;
+  return dl<o.x+o.hx1&&dr>o.x+o.hx0&&d.y<o.hy1&&d.y+hb.h>o.hy0;
+}
+function stepDino(d,act,w,a){
+  let fast=false;const jumpNow=(act===1);
+  if(d.y<=0){
+    d.djAvail=1;d.djUsed=0;
+    if(jumpNow){d.vy=JUMP_V;d.ducking=false;d.jumps++;if(!a||(a.x-(DINO_X+38))>w.speed*28){d.blind++;if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]-=0.05;}d.y=0.001;}
+    else d.ducking=(act===2);
+  }else{
+    d.ducking=false;
+    if(jumpNow&&!d.prevJump&&d.djAvail>0){
+      d.djAvail=0;d.djUsed=1;d.djCount++;d.vy=JUMP2_V;d.fxTick=w.tick;d.fxY=d.y;
+      if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]-=0.02;
+    }else fast=(act===2);
+  }
+  d.prevJump=jumpNow;
+  if(d.y>0||d.vy>0){d.vy-=GRAVITY*(fast?FAST_FALL:1);d.y+=d.vy;if(d.y<=0){d.y=0;d.vy=0;}}
+}
+function dinoFitness(d){return d.deathDist/10+25*d.passed+18*d.duckCredits+(d.alive?60:-12)-1.5*d.blind+(d.killer&&d.killer.air?10:0);}
+function createSimRaw(cfg,seed,dinos,cap,maxTicks){
+  const world={seed:seed,rng:mulberry32(seed),tick:0,speed:START_SPEED,dist:0,obstacles:[],nid:1,lastRight:420,gap:0,
+    next1:null,next2:null,inp:new Float32Array(NIN)};
+  world.gap=rollGap(world,cfg);
+  return {world:world,dinos:dinos,cfg:cfg,cap:cap,maxTicks:maxTicks,over:false,endReason:'',aliveCount:dinos.length,maxPassed:0,humanAction:0,goal:cfg.goal,sampleRng:null};
+}
+function simTick(sim){
+  if(sim.over)return;
+  const w=sim.world,cfg=sim.cfg,dinos=sim.dinos,obs=w.obstacles;
+  let a=null,b=null;
+  for(let i=0;i<obs.length;i++){const o=obs[i];if(o.x+o.w>=DINO_X+4){if(!a)a=o;else{b=o;break;}}}
+  w.next1=a;w.next2=b;
+  const inp=w.inp,front=DINO_X+38;
+  inp[0]=a?clamp((a.x-front)/200,-0.5,3):3;
+  inp[1]=a?a.w/80:0;inp[2]=a?a.h/60:0;inp[3]=a?a.yb/80:0;inp[4]=a?a.type:0;
+  inp[5]=b?clamp((b.x-front)/200,-0.5,3):3;
+  inp[6]=b?b.h/60:0;inp[7]=b?b.yb/80:0;inp[8]=b?b.type:0;
+  inp[13]=(w.speed-START_SPEED)/(13-START_SPEED);
+  for(const d of dinos){
+    if(!d.alive||d.finished)continue;
+    let act;
+    if(d.human)act=sim.humanAction|0;
+    else{
+      inp[9]=d.y/112;inp[10]=d.vy/12;inp[11]=d.y<=0?1:0;inp[12]=d.ducking?1:0;
+      inp[14]=d.djAvail;inp[15]=d.djUsed;inp[16]=d.prevJump?1:0;
+      forward(d.brain.genome,inp,OUT);
+      act=0;if(OUT[1]>OUT[act])act=1;if(OUT[2]>OUT[act])act=2;
+      if(d.rec){
+        const rc=d.rec,m=Math.max(OUT[0],OUT[1],OUT[2]);
+        const e0=Math.exp(OUT[0]-m),e1=Math.exp(OUT[1]-m),e2=Math.exp(OUT[2]-m),z=e0+e1+e2,u=sim.sampleRng()*z;
+        act=u<e0?0:(u<e0+e1?1:2);
+        rc.S.set(inp,rc.n*NIN);rc.A[rc.n]=act;rc.R[rc.n]=0;rc.n++;
+      }
+    }
+    stepDino(d,act,w,a);
+  }
+  const sp=w.speed;
+  w.tick++;w.dist+=sp;w.lastRight-=sp;
+  for(let i=0;i<obs.length;i++)obs[i].x-=sp;
+  w.speed=Math.min(cfg.maxSpeed,sp+cfg.accel);
+  while(w.lastRight+w.gap<=W+60){
+    const x=w.lastRight+w.gap;const o=makeObstacle(w,cfg,x);
+    obs.push(o);w.lastRight=x+o.w;w.gap=rollGap(w,cfg);
+  }
+  for(let i=0;i<obs.length;i++){
+    const o=obs[i];if(o.x>DINO_X+80)break;
+    if(o.x<DINO_X+60&&o.x+o.w>DINO_X){
+      for(const d of dinos){
+        if(!d.alive||d.finished)continue;
+        if(collide(d,o)){
+          d.alive=false;d.deathDist=w.dist;d.deathTick=w.tick;if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]-=1;
+          d.killer={type:o.type,tier:o.tier,size:o.size,air:d.y>0.5};
+        }else if(o.type===1&&o.tier==='mid'&&d.y<=0&&d.ducking)d.duckFlag=true;
+      }
+    }
+    if(!o.passed&&o.x+o.w<DINO_X+4){
+      o.passed=true;
+      for(const d of dinos){
+        if(!d.alive||d.finished)continue;
+        d.passed++;if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]+=1;
+        if(d.passed>=sim.goal){d.finished=true;d.deathDist=w.dist;d.deathTick=w.tick;}
+        if(o.type===1){d.pteroPassed++;if(o.tier==='mid'&&d.duckFlag)d.duckCredits++;}
+        d.duckFlag=false;
+      }
+    }
+  }
+  while(obs.length&&obs[0].x+obs[0].w<-30)obs.shift();
+  let al=0,mp=0,pend=0;
+  for(const d of dinos){if(d.alive)al++;if(d.alive&&!d.finished)pend++;if(d.passed>mp)mp=d.passed;}
+  sim.aliveCount=al;sim.maxPassed=mp;sim.pending=pend;
+  if(pend===0){sim.over=true;sim.endReason=al===dinos.length?'todas completaram a meta':'resolvida';}
+  else if(w.tick>=sim.maxTicks){sim.over=true;sim.endReason='limite de tempo';}
+}
+function describeKiller(k){
+  if(!k)return '';
+  if(k.type===0&&k.size==='P')return 'fileira de espinhos'+(k.air?' (no ar)':' (no chão)');
+  if(k.type===0)return 'cacto '+({S:'pequeno',L:'grande',G:'gigante',W:'em parede'}[k.size]||'')+(k.air?' (no ar)':' (no chão)');
+  return 'pterodáctilo '+({low:'baixo',mid:'médio',high:'alto'}[k.tier])+(k.air?' (no ar)':' (no chão)');
+}
+const FAM_COLORS=['#ef4444','#f97316','#facc15','#a3e635','#22c55e','#14b8a6','#22d3ee','#3b82f6','#6366f1','#c084fc','#ec4899','#e2e8f0'];
+const STAGES=[['wall','Cacto parede (4–5 cactos)'],['giant','Cacto gigante'],['pLow','Pterodáctilo baixo (pular)'],['pMid','Pterodáctilo médio (abaixar)'],['pHigh','Pterodáctilo alto (não pular)'],['spikesRow','Fileira de espinhos grande']];
+const OBS_LABELS={wall:'Cacto parede (4–5 cactos)',giant:'Cacto gigante',pLow:'Pterodáctilo baixo',pMid:'Pterodáctilo médio',pHigh:'Pterodáctilo alto',spikesRow:'Fileira de espinhos grande'};
+const GAMMA=0.985,TR_MAXT=5000;
+const TR_REC={S:new Float32Array(TR_MAXT*NIN),A:new Uint8Array(TR_MAXT),R:new Float32Array(TR_MAXT),n:0};
+const TR_RET=new Float32Array(TR_MAXT),TR_GRAD=new Float32Array(GENOME_SIZE);
+function pad2(n){return String(n).padStart(2,'0');}
+function logEvt(evo,cat,msg){evo.logs.push({t:Date.now(),gen:evo.gen,cat:cat,msg:msg});if(evo.logs.length>800)evo.logs.shift();}
+function newFamily(i,r){
+  return {idx:i+1,code:'FAM-'+pad2(i+1),color:FAM_COLORS[i%FAM_COLORS.length],genome:policyGenome(r),
+    m:new Float32Array(GENOME_SIZE),v:new Float32Array(GENOME_SIZE),t:0,gens:0,streak:0,doneTotal:0,bestPassed:0,bestDist:0,
+    djTotal:0,lastDJ:0,lastPassed:0,lastDist:0,lastDone:false,lastKiller:'',trainEps:0,mutCount:0,lastMutGen:0,
+    adaptTicks:null,adaptGens:null,totalAdaptTicks:null,adaptCount:0};
+}
+function famBrain(evo,f){return {id:'G'+evo.gen+'-F'+pad2(f.idx),famIdx:f.idx,famCode:f.code,color:f.color,genome:f.genome};}
+function makeSim(evo){
+  const seed=(evo.rng()*4294967296)>>>0;
+  const dinos=evo.fams.map((f,i)=>makeDino(famBrain(evo,f),i));
+  return createSimRaw(evo.cfg,seed,dinos,Infinity,60*60*5);
+}
+function createEvo(cfg){
+  const evo={cfg:cfg,rng:mulberry32(cfg.seed||((Math.random()*4294967296)>>>0)),gen:1,fams:[],history:[],logs:[],markers:[],
+    totalTicks:0,realMs:0,streak:0,mastered:null,adapting:false,masteryCount:0,recordPassed:0,recordDist:0,pendingOps:[],
+    phase:{label:'Base: cactos',startGen:1,startTicks:0,startRealMs:0},lastDone:0,manualMuts:0,autoMuts:0,trainEpsTotal:0};
+  const n=Math.max(4,Math.min(12,cfg.nFam|0));
+  for(let i=0;i<n;i++)evo.fams.push(newFamily(i,evo.rng));
+  logEvt(evo,'ger','Geração 1: '+n+' famílias independentes, 1 dinossauro por família. Sem mutação automática.');
+  evo.sim=makeSim(evo);
+  return evo;
+}
+const _A=ARCH.map(n=>new Float32Array(n)),_D=ARCH.map(n=>new Float32Array(n)),LOFF=[];
+(function(){let off=0;for(let l=1;l<ARCH.length;l++){LOFF[l]=off;off+=ARCH[l]*(ARCH[l-1]+1);}})();
+function policyGrad(g,S,so,a,adv,grad,beta){
+  const L=ARCH.length;
+  for(let i=0;i<ARCH[0];i++)_A[0][i]=S[so+i];
+  for(let l=1;l<L;l++){
+    const nIn=ARCH[l-1],nOut=ARCH[l];
+    for(let j=0;j<nOut;j++){
+      const base=LOFF[l]+j*(nIn+1);let z=g[base+nIn];
+      for(let i=0;i<nIn;i++)z+=g[base+i]*_A[l-1][i];
+      _A[l][j]=(l===L-1)?z:Math.tanh(z);
+    }
+  }
+  const o=_A[L-1],m=Math.max(o[0],o[1],o[2]);
+  let e0=Math.exp(o[0]-m),e1=Math.exp(o[1]-m),e2=Math.exp(o[2]-m);const z=e0+e1+e2;e0/=z;e1/=z;e2/=z;
+  const p=[e0,e1,e2],H=-(e0*Math.log(e0+1e-9)+e1*Math.log(e1+1e-9)+e2*Math.log(e2+1e-9));
+  for(let j=0;j<3;j++){
+    const dJ=adv*((j===a?1:0)-p[j])+beta*(-p[j]*(Math.log(p[j]+1e-9)+H));
+    _D[L-1][j]=-dJ;
+  }
+  for(let l=L-1;l>=1;l--){
+    const nIn=ARCH[l-1],nOut=ARCH[l];
+    if(l<L-1){
+      const nxt=ARCH[l+1];
+      for(let j=0;j<nOut;j++){
+        let s=0;for(let k=0;k<nxt;k++)s+=g[LOFF[l+1]+k*(nOut+1)+j]*_D[l+1][k];
+        _D[l][j]=s*(1-_A[l][j]*_A[l][j]);
+      }
+    }
+    for(let j=0;j<nOut;j++){
+      const base=LOFF[l]+j*(nIn+1),dz=_D[l][j];
+      for(let i=0;i<nIn;i++)grad[base+i]+=dz*_A[l-1][i];
+      grad[base+nIn]+=dz;
+    }
+  }
+}
+function trainFamily(evo,fam,lrScale,evalSeed){lrScale=lrScale===undefined?1:lrScale;
+  const cfg=evo.cfg,grad=TR_GRAD;grad.fill(0);let steps=0;
+  for(let e=0;e<(cfg.trainEps|0);e++){
+    const d=makeDino({genome:fam.genome},0);d.rec=TR_REC;TR_REC.n=0;
+    const seed=(evalSeed!==undefined&&e<(cfg.replay|0))?evalSeed:((evo.rng()*4294967296)>>>0);
+    const sim=createSimRaw(cfg,seed,[d],Infinity,TR_MAXT);sim.sampleRng=evo.rng;
+    while(!sim.over)simTick(sim);
+    const n=TR_REC.n;fam.trainEps++;evo.trainEpsTotal++;
+    if(n<2)continue;
+    let G=0,mean=0;
+    for(let t=n-1;t>=0;t--){G=TR_REC.R[t]+GAMMA*G;TR_RET[t]=G;mean+=G;}
+    mean/=n;
+    for(let t=0;t<n;t++)policyGrad(fam.genome,TR_REC.S,t*NIN,TR_REC.A[t],TR_RET[t]-mean,grad,0.01);
+    steps+=n;
+  }
+  if(!steps)return;
+  fam.t++;const b1=0.9,b2=0.999,lr=cfg.lr*lrScale,g=fam.genome;
+  const c1=1-Math.pow(b1,fam.t),c2=1-Math.pow(b2,fam.t);
+  for(let i=0;i<GENOME_SIZE;i++){
+    const gr=grad[i]/steps;
+    fam.m[i]=b1*fam.m[i]+(1-b1)*gr;fam.v[i]=b2*fam.v[i]+(1-b2)*gr*gr;
+    g[i]=clamp(g[i]-lr*(fam.m[i]/c1)/(Math.sqrt(fam.v[i]/c2)+1e-8),-8,8);
+  }
+}
+function queueOp(evo,op){evo.pendingOps.push(op);logEvt(evo,'mut','Mutação manual armada: '+opLabel(evo,op)+' — será aplicada no início da próxima geração.');}
+function opLabel(evo,op){
+  const who=op.fam==='all'?'todas as famílias':evo.fams.find(f=>f.idx===op.fam).code;
+  if(op.type==='rand')return 'randomizar genoma de '+who;
+  return (op.type==='pulse'?'pulso forte':'mutar')+' '+who+' (σ='+op.sigma.toFixed(2)+', '+Math.round(op.rate*100)+'% dos pesos)';
+}
+function applyOps(evo){
+  for(const op of evo.pendingOps){
+    const targets=op.fam==='all'?evo.fams:evo.fams.filter(f=>f.idx===op.fam);
+    for(const f of targets){
+      if(op.type==='rand'){f.genome=policyGenome(evo.rng);f.m.fill(0);f.v.fill(0);f.t=0;f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=evo.gen;evo.manualMuts++;
+        logEvt(evo,'mut','Genoma randomizado manualmente: '+f.code+' (início da geração '+evo.gen+').');}
+      else{const ch=mutateGenome(f.genome,op.rate,op.sigma,evo.rng);f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=evo.gen;evo.manualMuts++;
+        logEvt(evo,'mut','Mutação manual aplicada: '+f.code+' · σ='+op.sigma.toFixed(2)+' · '+ch+'/'+GENOME_SIZE+' pesos ('+(op.type==='pulse'?'pulso forte':'normal')+') · início da geração '+evo.gen+'.');}
+    }
+  }
+  if(evo.pendingOps.length){evo.streak=0;if(evo.mastered){evo.mastered=null;evo.adapting=true;}}
+  evo.pendingOps=[];
+}
+function noteDifficulty(evo,label,isObstacle){
+  evo.streak=0;
+  for(const f of evo.fams){f.streak=0;f.adaptTicks=null;f.adaptGens=null;}
+  if(evo.mastered||evo.masteryCount>0)evo.adapting=true;
+  evo.mastered=null;
+  evo.phase={label:label,startGen:evo.gen,startTicks:evo.totalTicks,startRealMs:evo.realMs};
+  evo.markers.push({gen:evo.gen,type:'obst',label:label});
+  logEvt(evo,'obst',(isObstacle?'Novo obstáculo adicionado na Geração '+evo.gen+' ('+label+')':'Dificuldade alterada na Geração '+evo.gen+' ('+label+')')+' — reavaliando sobrevivência de 100% das famílias.');
+}
+function activateAndSpawnObstacle(evo,kind){
+  const label=OBS_LABELS[kind]||kind;
+  const wasActive=!!evo.cfg[kind];
+  evo.cfg[kind]=true;
+  if(!wasActive)noteDifficulty(evo,'+ '+label,true);
+  else logEvt(evo,'obst','Obstáculo '+label+' lançado imediatamente na pista (geração '+evo.gen+').');
+  injectObstacleNow(evo.sim,kind);
+  return label;
+}
+function addNextObstacle(evo){
+  const cfg=evo.cfg;
+  for(const [k] of STAGES){if(!cfg[k])return activateAndSpawnObstacle(evo,k);}
+  if(cfg.maxSpeed<18){cfg.maxSpeed+=1;noteDifficulty(evo,'+ velocidade máxima '+cfg.maxSpeed,true);return 'Velocidade máxima '+cfg.maxSpeed;}
+  return null;
+}
+function finishGeneration(evo){
+  const sim=evo.sim,w=sim.world,cfg=evo.cfg,dinos=sim.dinos,n=dinos.length,g=evo.gen;
+  evo.totalTicks+=w.tick;
+  let done=0,sumP=0,bestP=0,bestD=0,sumD=0;
+  dinos.forEach((d,i)=>{
+    if(!d.finished)d.deathDist=w.dist;
+    d.fit=dinoFitness(d);const f=evo.fams[i];
+    f.gens++;f.lastDJ=d.djCount;f.djTotal+=d.djCount;f.lastPassed=d.passed;f.lastDist=d.deathDist/10;f.lastDone=d.finished;f.lastKiller=d.finished?'':describeKiller(d.killer);
+    if(d.finished){
+      done++;f.streak++;f.doneTotal++;
+      if(f.streak>=cfg.K&&f.adaptTicks===null){
+        f.adaptTicks=Math.max(1,evo.totalTicks-evo.phase.startTicks);
+        f.adaptGens=g-evo.phase.startGen+1;
+        f.totalAdaptTicks=evo.totalTicks;
+        f.adaptCount++;
+        logEvt(evo,'fam',f.code+' atingiu adaptação total ('+evo.phase.label+') em '+fmtYears(f.adaptTicks)+' ('+f.adaptGens+' ger.).');
+      }
+    }else{
+      f.streak=0;
+      if(f.adaptTicks!==null){f.adaptTicks=null;f.adaptGens=null;}
+    }
+    if(d.passed>f.bestPassed)f.bestPassed=d.passed;if(f.lastDist>f.bestDist)f.bestDist=f.lastDist;
+    sumP+=d.passed;sumD+=f.lastDist;if(d.passed>bestP)bestP=d.passed;if(f.lastDist>bestD)bestD=f.lastDist;
+  });
+  evo.lastDone=done;
+  const h={gen:g,surv:done/n*100,best:bestP,avg:sumP/n,bestDist:bestD,avgDist:sumD/n,done:done,n:n,ticks:w.tick};
+  evo.history.push(h);if(evo.history.length>3000)evo.history.shift();
+  if(bestP>evo.recordPassed){evo.recordPassed=bestP;}
+  if(bestD>evo.recordDist)evo.recordDist=bestD;
+  const stable=evo.fams.filter(f=>f.streak>=cfg.K).length;
+  if(done===n)evo.streak++;else evo.streak=0;
+  logEvt(evo,'ger','Ger '+g+': '+done+'/'+n+' famílias completaram '+cfg.goal+' obstáculos · melhor '+bestP+' · média '+h.avg.toFixed(1)+' · estáveis '+stable+'/'+n+' · sequência '+evo.streak+'/'+cfg.K+' ('+sim.endReason+')');
+  if(!evo.mastered&&evo.streak>=cfg.K){
+    evo.mastered={gen:g,phaseGens:g-evo.phase.startGen+1,simTicks:evo.totalTicks-evo.phase.startTicks,realMs:evo.realMs-evo.phase.startRealMs,label:evo.phase.label};
+    evo.masteryCount++;evo.adapting=false;
+    evo.markers.push({gen:g,type:'mastery',label:'100%'});
+    logEvt(evo,'marco','DOMÍNIO 100% ATINGIDO na Geração '+g+' ('+evo.phase.label+'): todas as '+n+' famílias sobreviveram '+cfg.K+' gerações seguidas; '+evo.mastered.phaseGens+' gerações nesta fase.');
+  }
+  if(cfg.train){evo.fams.forEach((f,i)=>{if(!dinos[i].finished)trainFamily(evo,f,1,w.seed);else if(cfg.trainDone>0)trainFamily(evo,f,cfg.trainDone);});}
+  applyOps(evo);
+  evo.gen=g+1;evo.sim=makeSim(evo);
+  return h;
+}
+function exportBrains(evo){
+  return {format:'dino-familias-v2',arch:ARCH,generation:evo.gen,goal:evo.cfg.goal,
+    families:evo.fams.map(f=>({idx:f.idx,streak:f.streak,bestPassed:f.bestPassed,genome:Array.from(f.genome,v=>Math.round(v*10000)/10000)}))};
+}
+function importBrains(evo,data){
+  if(!data||data.format!=='dino-familias-v2'||!Array.isArray(data.families)||data.families.length<4)return {ok:false,msg:'Arquivo inválido (dino-familias-v2 com ≥4 famílias).'};
+  if(JSON.stringify(data.arch)!==JSON.stringify(ARCH))return {ok:false,msg:'Arquitetura da rede incompatível.'};
+  const fams=[];
+  for(let i=0;i<Math.min(12,data.families.length);i++){
+    const s=data.families[i];
+    if(!Array.isArray(s.genome)||s.genome.length!==GENOME_SIZE||!s.genome.every(Number.isFinite))return {ok:false,msg:'Genoma inválido na família '+(i+1)+'.'};
+    const f=newFamily(i,evo.rng);f.genome=Float32Array.from(s.genome);f.bestPassed=s.bestPassed|0;fams.push(f);
+  }
+  evo.fams=fams;evo.streak=0;evo.mastered=null;evo.sim=makeSim(evo);
+  logEvt(evo,'acao','Importados '+fams.length+' cérebros de famílias (genomas preservados, sem mutação).');
+  return {ok:true,msg:'Importadas '+fams.length+' famílias.'};
+}
+//#ENGINE_END
+const $=id=>document.getElementById(id);
+const fmtTime=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,p=v=>String(v).padStart(2,'0');return (h?h+'h ':'')+p(m)+'m '+p(r)+'s';};
+function fitCanvas(cv){
+  const r=cv.getBoundingClientRect();if(r.width<40)return false;
+  const dpr=Math.min(window.devicePixelRatio||1,3);
+  const cw=Math.round(r.width),ch=cv.dataset.ar?Math.round(cw*parseFloat(cv.dataset.ar)):Math.round(r.height);
+  cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+  cv._k=cv.dataset.ar?cv.width/W:dpr;return true;
+}
+function drawCactus(ctx,o){
+  const unit=o.w/o.n,base=GROUND_Y;
+  ctx.fillStyle=o.size==='W'?'#fb923c':(o.size==='G'?'#34d399':'#86efac');
+  for(let k=0;k<o.n;k++){
+    const x=o.x+k*unit,tw=Math.max(7,unit*0.42),tx=x+(unit-tw)/2,ah=o.h*0.26;
+    ctx.fillRect(tx,base-o.h,tw,o.h);
+    ctx.fillRect(x+1,base-o.h*0.6,tx-x+1,4);ctx.fillRect(x+1,base-o.h*0.6-ah,4,ah+4);
+    ctx.fillRect(tx+tw-1,base-o.h*0.45,x+unit-tx-tw,4);ctx.fillRect(x+unit-5,base-o.h*0.45-ah,4,ah+4);
+  }
+  if(o.size==='W'){
+    ctx.fillRect(o.x,base-4,o.w,4);
+    ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText('PAREDE',o.x+o.w/2,base-o.h-5);ctx.textAlign='left';
+  }else if(o.size==='G'){
+    ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';
+    ctx.fillText('GIGANTE',o.x+o.w/2,base-o.h-5);ctx.textAlign='left';
+  }
+}
+function drawSpikes(ctx,o){
+  const base=GROUND_Y,uw=o.w/o.n,h=o.h;
+  ctx.fillStyle='#64748b';ctx.fillRect(o.x,base-5,o.w,5);
+  for(let k=0;k<o.n;k++){
+    const x=o.x+k*uw;
+    ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.moveTo(x+1,base-5);ctx.lineTo(x+uw/2,base-h);ctx.lineTo(x+uw-1,base-5);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f87171';ctx.beginPath();ctx.moveTo(x+uw/2-3,base-h+10);ctx.lineTo(x+uw/2,base-h);ctx.lineTo(x+uw/2+3,base-h+10);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle='#fca5a5';ctx.font='bold 9px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText('ESPINHOS',o.x+o.w/2,base-h-5);ctx.textAlign='left';
+}
+function drawDJ(ctx,d,w){
+  const age=w.tick-d.fxTick;if(age<0||age>18)return;
+  const t=age/18,x=DINO_X+22-age*w.speed*0.5,y=GROUND_Y-d.fxY+2;
+  ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle=d.brain.color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.ellipse(x,y,8+t*26,3+t*8,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(x,y,4+t*14,1.5+t*4,0,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fff';for(let i=0;i<4;i++){const a=i*1.57+0.6;ctx.fillRect(x+Math.cos(a)*(6+t*24),y+Math.sin(a)*(3+t*12),2,2);}
+  ctx.restore();
+}
+function drawPtero(ctx,o,tick){
+  const x=o.x,y=GROUND_Y-o.yb-o.h;ctx.fillStyle='#c4b5fd';
+  ctx.fillRect(x+10,y+10,26,9);ctx.fillRect(x+34,y+7,10,8);ctx.fillRect(x+43,y+10,6,3);ctx.fillRect(x,y+12,12,4);
+  ctx.beginPath();
+  if((tick>>3)%2===0){ctx.moveTo(x+13,y+10);ctx.lineTo(x+23,y-3);ctx.lineTo(x+31,y+10);}
+  else{ctx.moveTo(x+13,y+18);ctx.lineTo(x+23,y+30);ctx.lineTo(x+31,y+18);}
+  ctx.fill();ctx.fillStyle='#0e1630';ctx.fillRect(x+38,y+9,2,2);
+  ctx.fillStyle='#c4b5fd';ctx.font='bold 8px ui-monospace,monospace';ctx.textAlign='center';
+  ctx.fillText(o.tier==='low'?'BAIXO':(o.tier==='mid'?'MÉDIO':'ALTO'),x+o.w/2,y-5);ctx.textAlign='left';
+}
+const DINO_SPRITES={
+  stand:[
+    '...........##########.',
+    '..........############',
+    '..........###.########',
+    '..........############',
+    '..........############',
+    '..........############',
+    '..........######......',
+    '..........#########...',
+    '#........########.....',
+    '#.......##########....',
+    '##.....############...',
+    '###...#############...',
+    '####.##############...',
+    '###################...',
+    '.#################....',
+    '..###############.....',
+    '...#############......',
+    '....###########.......',
+    '.....####..###........',
+    '.....###....##........',
+    '.....##.....##........',
+    '.....###....###.......',
+    '......................'
+  ],
+  run1:[
+    '...........##########.',
+    '..........############',
+    '..........###.########',
+    '..........############',
+    '..........############',
+    '..........############',
+    '..........######......',
+    '..........#########...',
+    '#........########.....',
+    '#.......##########....',
+    '##.....############...',
+    '###...#############...',
+    '####.##############...',
+    '###################...',
+    '.#################....',
+    '..###############.....',
+    '...#############......',
+    '....###########.......',
+    '.....####..###........',
+    '.....###....###.......',
+    '.....##...............',
+    '.....###..............',
+    '......................'
+  ],
+  run2:[
+    '...........##########.',
+    '..........############',
+    '..........###.########',
+    '..........############',
+    '..........############',
+    '..........############',
+    '..........######......',
+    '..........#########...',
+    '#........########.....',
+    '#.......##########....',
+    '##.....############...',
+    '###...#############...',
+    '####.##############...',
+    '###################...',
+    '.#################....',
+    '..###############.....',
+    '...#############......',
+    '....###########.......',
+    '.....####..###........',
+    '......###...##........',
+    '............##........',
+    '............###.......',
+    '......................'
+  ],
+  duck1:[
+    '.............................',
+    '.................##########..',
+    '#...............############.',
+    '##.............####.#########',
+    '###..........################',
+    '#############################',
+    '.############################',
+    '..#####################......',
+    '...###################.......',
+    '....######..#####............',
+    '.....###.....##..............',
+    '.....##......###.............',
+    '.....###.....................',
+    '.............................'
+  ],
+  duck2:[
+    '.............................',
+    '.................##########..',
+    '#...............############.',
+    '##.............####.#########',
+    '###..........################',
+    '#############################',
+    '.############################',
+    '..#####################......',
+    '...###################.......',
+    '....######..#####............',
+    '......###....##..............',
+    '.............##..............',
+    '.............###.............',
+    '.............................'
+  ]
+};
+function drawDino(ctx,d,color,alpha,tick){
+  const ducking=d.ducking&&d.y<=0,bot=GROUND_Y-d.y,x=DINO_X-2;
+  const leg=(tick>>2)%2;
+  const spr=ducking?(leg?DINO_SPRITES.duck1:DINO_SPRITES.duck2):(d.y>0?DINO_SPRITES.stand:(leg?DINO_SPRITES.run1:DINO_SPRITES.run2));
+  const px=2,h=spr.length*px,y=bot-h;
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle=color;
+  for(let r=0;r<spr.length;r++){
+    const row=spr[r];let c=0;
+    while(c<row.length){
+      if(row[c]==='#'){let c0=c;while(c<row.length&&row[c]==='#')c++;ctx.fillRect(x+c0*px,y+r*px,(c-c0)*px,px);}
+      else c++;
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function drawScene(cv,sim,opt){
+  if(!cv._k)return;const ctx=cv.getContext('2d'),w=sim.world;
+  ctx.setTransform(cv._k,0,0,cv._k,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1630');g.addColorStop(1,'#182345');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(148,163,184,.18)';
+  for(let i=0;i<4;i++){const x=(((i*260-w.dist*0.12)%(W+140))+W+140)%(W+140)-70;ctx.fillRect(x,38+i*22,60,10);ctx.fillRect(x+12,30+i*22,36,10);}
+  ctx.fillStyle='#5b6b99';ctx.fillRect(0,GROUND_Y+1,W,2);
+  for(let i=0;i<30;i++){const bx=i*37+(i*i*11)%23,x=(((bx-w.dist)%(W+37))+W+37)%(W+37)-20;ctx.fillRect(x,GROUND_Y+8+(i*7)%16,2+(i%3)*3,2);}
+  for(const o of w.obstacles){if(o.x>W+60||o.x+o.w<-60)continue;if(o.type===0){if(o.size==='P')drawSpikes(ctx,o);else drawCactus(ctx,o);}else drawPtero(ctx,o,w.tick);}
+  let lead=null;const act=sim.dinos.filter(d=>d.alive&&!d.finished);
+  for(const d of act){if(!lead||d.passed>lead.passed)lead=d;}
+  const sel=opt.sel?act.find(d=>d.brain.famIdx===opt.sel):null;
+  for(const d of act){if(d!==lead&&d!==sel)drawDino(ctx,d,d.brain.color,opt.solo?1:0.62,w.tick);}
+  if(lead&&lead!==sel)drawDino(ctx,lead,lead.brain.color,1,w.tick);
+  if(sel)drawDino(ctx,sel,sel.brain.color,1,w.tick);
+  for(const d of act)drawDJ(ctx,d,w);
+  const tg=sel||lead;
+  if(tg&&!opt.solo){ctx.fillStyle='#fde68a';ctx.font='11px ui-monospace,monospace';ctx.textAlign='left';
+    ctx.fillText((sel?'◉ ':'★ ')+tg.brain.famCode+' · '+tg.brain.id,DINO_X-8,GROUND_Y-tg.y-60);}
+  ctx.fillStyle='#93a0c8';ctx.font='12px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(opt.hud||'',10,18);
+  if(opt.over){ctx.fillStyle='rgba(11,16,32,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 26px system-ui';ctx.textAlign='center';
+    ctx.fillText(opt.over,W/2,H/2-6);ctx.font='14px system-ui';ctx.fillStyle='#93a0c8';ctx.fillText(opt.over2||'',W/2,H/2+20);ctx.textAlign='left';}
+}
+function drawChart(evo,metric){
+  const cv=$('chart');if(!fitCanvas(cv))return;
+  const ctx=cv.getContext('2d'),Wc=cv.width/cv._k,Hc=cv.height/cv._k;
+  ctx.setTransform(cv._k,0,0,cv._k,0,0);ctx.fillStyle='#0e1630';ctx.fillRect(0,0,Wc,Hc);
+  const hist=evo.history,pad={l:46,r:14,t:34,b:30},pw=Wc-pad.l-pad.r,ph=Hc-pad.t-pad.b;
+  ctx.font='11px system-ui';ctx.textAlign='left';
+  if(hist.length<1){ctx.fillStyle='#93a0c8';ctx.fillText('Aguardando a 1ª geração terminar…',pad.l,Hc/2);return;}
+  const sA=hist.map(h=>metric==='surv'?h.surv:(metric==='obst'?h.best:h.bestDist));
+  const sB=metric==='surv'?null:hist.map(h=>metric==='obst'?h.avg:h.avgDist);
+  let ymax=Math.max(1,...sA);if(metric==='obst')ymax=Math.max(ymax,evo.cfg.goal*1.1);if(metric==='surv')ymax=100;
+  const step=Math.pow(10,Math.floor(Math.log10(ymax)));let top=Math.ceil(ymax/step*2)/2*step;if(top<ymax)top=ymax;
+  const X=i=>pad.l+(hist.length<2?pw/2:i/(hist.length-1)*pw),Y=v=>pad.t+ph-(v/top)*ph;
+  ctx.strokeStyle='#26335a';ctx.fillStyle='#93a0c8';ctx.textAlign='right';
+  for(let k=0;k<=5;k++){const v=top*k/5,y=Y(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(Wc-pad.r,y);ctx.stroke();ctx.fillText(v>=100?Math.round(v):v.toFixed(v%1?1:0),pad.l-6,y+4);}
+  ctx.textAlign='center';const nx=Math.min(8,hist.length);
+  for(let k=0;k<nx;k++){const i=nx<2?0:Math.round(k*(hist.length-1)/(nx-1));ctx.fillText(hist[i].gen,X(i),Hc-10);}
+  ctx.fillText('Geração',pad.l+pw/2,Hc-0);
+  const line=(arr,col,wd)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();arr.forEach((v,i)=>{i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));});ctx.stroke();
+    if(arr.length<60){ctx.fillStyle=col;arr.forEach((v,i)=>{ctx.beginPath();ctx.arc(X(i),Y(v),2.5,0,7);ctx.fill();});}ctx.lineWidth=1;};
+  if(metric==='obst'){ctx.strokeStyle='#fbbf24';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(pad.l,Y(evo.cfg.goal));ctx.lineTo(Wc-pad.r,Y(evo.cfg.goal));ctx.stroke();ctx.setLineDash([]);}
+  const g0=hist[0].gen,gN=hist[hist.length-1].gen;
+  for(const m of evo.markers){
+    if(m.gen<g0||m.gen>gN)continue;const i=Math.min(hist.length-1,Math.max(0,m.gen-g0));
+    ctx.strokeStyle=m.type==='mastery'?'#34d399':'#fb923c';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(X(i),pad.t);ctx.lineTo(X(i),pad.t+ph);ctx.stroke();ctx.setLineDash([]);
+  }
+  if(sB)line(sB,'#34d399',2);
+  line(sA,'#38bdf8',2);
+  ctx.textAlign='left';let lx=pad.l;
+  const leg=[['#38bdf8',metric==='surv'?'Famílias que completaram a meta (%)':(metric==='obst'?'Melhor família (obst.)':'Melhor distância (m)')]];
+  if(sB)leg.push(['#34d399','Média das famílias']);
+  if(metric==='obst')leg.push(['#fbbf24','Meta']);
+  leg.push(['#34d399','100% atingido'],['#fb923c','Novo obstáculo']);
+  for(const [c,t] of leg){ctx.fillStyle=c;ctx.fillRect(lx,12,12,4);ctx.fillStyle='#e6ecff';ctx.fillText(t,lx+16,17);lx+=ctx.measureText(t).width+26;}
+}
+const cfg={nFam:8,goal:40,K:4,accel:0.0012,maxSpeed:13,gapRand:0.9,pLow:false,pMid:false,pHigh:false,wall:false,giant:false,spikesRow:false,
+  train:true,trainEps:12,lr:0.02,replay:4,trainDone:0};
+let evo=createEvo(cfg);
+const SPEEDS={'1':1,'2':2,'5':5,'10':10,'turbo':0};
+const ui={running:false,started:false,speed:'1',stopAtGen:null,tab:'fam',wasRunning:false,chartMetric:'surv',logFilter:'all',
+  dirty:{chart:true,log:true},rosterKey:'',sel:0,sigma:0.25,rate:0.10,famHtml:''};
+const play={sim:null,keys:{jump:false,down:false},jumpLatch:false,best:0,acc:0};
+function showError(e){const b=$('errBox');b.style.display='block';b.textContent='Erro: '+(e&&e.message?e.message:e);console.error(e);}
+window.addEventListener('error',ev=>showError(ev.error||ev.message));
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3200);}
+function userLog(msg){logEvt(evo,'acao',msg);ui.dirty.log=true;}
+function stepOne(){
+  simTick(evo.sim);
+  if(evo.sim.over){
+    finishGeneration(evo);ui.dirty.chart=ui.dirty.log=true;
+    if(ui.stopAtGen!==null&&evo.gen>ui.stopAtGen){ui.running=false;ui.stopAtGen=null;}
+  }
+}
+function runBudget(ms){const t0=performance.now();let n=0;while(ui.running){stepOne();if((++n&15)===0&&performance.now()-t0>ms)break;}}
+function newPlay(){
+  const d=makeDino({color:'#e2e8f0',famCode:'VOCÊ',id:'HUMANO'},0);d.human=true;
+  play.sim=createSimRaw(cfg,(Math.random()*4294967296)>>>0,[d],Infinity,Infinity);play.sim.goal=Infinity;play.acc=0;
+}
+function runPlay(dt){
+  if(!play.sim)newPlay();const s=play.sim;if(s.over)return;
+  play.acc+=dt;let n=0;
+  while(play.acc>=TICK_MS&&n<8){s.humanAction=(play.keys.jump||play.jumpLatch)?1:(play.keys.down?2:0);play.jumpLatch=false;simTick(s);play.acc-=TICK_MS;n++;}
+  if(play.acc>TICK_MS*8)play.acc=0;
+  if(s.over){const sc=Math.floor(s.world.dist/10);if(sc>play.best)play.best=sc;}
+}
+function stableCount(){return evo.fams.filter(f=>f.streak>=cfg.K).length;}
+function tagF(f){return '<span class="dot" style="background:'+f.color+'"></span><span class="mono">'+f.code+' · '+f.color+'</span>';}
+function updateStatusChip(){
+  const c=$('statusChip');let t,cl='pill';
+  if(ui.tab==='play')t='Pausado — modo Jogar Você';
+  else if(ui.running&&ui.stopAtGen!==null){t='Avançando 1 geração…';cl+=' run';}
+  else if(ui.running){t='Rodando';cl+=' run';}
+  else if(!ui.started)t='Aguardando início';
+  else t='Pausado';
+  if(t==='Aguardando início')cl+=' wait';
+  c.textContent=t;c.className=cl;
+  $('btnStart').textContent=ui.running&&ui.stopAtGen===null?'⏸ Pausar':'▶ '+(ui.started?'Continuar':'Iniciar');
+}
+function updateMetrics(){
+  const s=evo.sim,w=s.world,N=evo.fams.length,st=stableCount();
+  $('mGen').textContent=evo.gen;$('mAlive').textContent=s.aliveCount+'/'+N;$('mSurv').textContent=Math.round(s.aliveCount/N*100)+'%';
+  $('mRecord').textContent=evo.recordPassed;$('mSpeed').textContent=w.speed.toFixed(1);$('mDist').textContent=Math.floor(w.dist/10)+' m';
+  let cl='',txt;
+  if(evo.mastered){cl='ok';txt='Domínio 100% Atingido!';}
+  else if(evo.adapting){cl='warn';txt='Adaptando ao novo obstáculo';}
+  else if(st>0){cl='warn';txt=st+'/'+N+' famílias 100% estáveis';}
+  else txt='Em evolução';
+  const b=$('msStatus');b.textContent=txt;b.className='badge '+cl;
+  $('msBar').style.width=(st/N*100)+'%';
+  $('msStable').textContent=st+'/'+N+' famílias 100% estáveis · última geração: '+evo.lastDone+'/'+N+' completaram';
+  $('msGoalTxt').textContent='Meta: '+cfg.goal+' obstáculos sem colidir, '+cfg.K+' gerações seguidas, todas as famílias';
+  $('msStreak').textContent=Math.min(evo.streak,cfg.K)+'/'+cfg.K;$('msPhase').textContent=evo.phase.label;
+  if(evo.mastered){$('msGens').textContent=evo.mastered.phaseGens+' gerações';$('msTime').textContent=fmtTime(evo.mastered.simTicks/60)+' · '+fmtTime(evo.mastered.realMs/1000);}
+  else{$('msGens').textContent='em andamento: '+(evo.gen-evo.phase.startGen+1);$('msTime').textContent='—';}
+  $('msTotal').textContent=fmtTime((evo.totalTicks+w.tick)/60);$('msReal').textContent=fmtTime(evo.realMs/1000);
+  $('labState').textContent=evo.pendingOps.length?'⚡ Mutação manual pendente: '+evo.pendingOps.map(o=>opLabel(evo,o)).join(' · '):'Sem mutação automática · mutações manuais aplicadas: '+evo.manualMuts;
+  $('mutBadge').textContent=evo.pendingOps.length?'Mutação manual armada':'Sem mutação automática';
+}
+function updateRoster(){
+  const s=evo.sim,key=evo.fams.map(f=>f.idx).join(',');const el=$('roster');
+  if(key!==ui.rosterKey){
+    el.innerHTML='';
+    evo.fams.forEach(f=>{const c=document.createElement('div');c.className='rchip';c.dataset.f=f.idx;c.title=f.code+' · '+f.color;
+      c.innerHTML='<i style="background:'+f.color+'"></i><span class="mono">'+f.code+'</span><b></b>';el.appendChild(c);});
+    ui.rosterKey=key;
+    const sel=$('labTarget');sel.innerHTML='<option value="all">Todas</option>'+evo.fams.map(f=>'<option value="'+f.idx+'">'+f.code+'</option>').join('');sel.value=ui.sel?String(ui.sel):'all';
+  }
+  s.dinos.forEach((d,i)=>{const c=el.children[i];if(!c)return;
+    c.className='rchip'+(d.finished?' ok':(d.alive?'':' dead'))+(ui.sel===d.brain.famIdx?' sel':'');c.lastChild.textContent=d.finished?'✔':d.passed;});
+}
+function famResult(d){
+  if(d.finished)return '<span style="color:var(--ok)">✔ completou a meta</span>';
+  if(!d.alive)return '<span style="color:var(--bad)">✖ morreu em '+describeKiller(d.killer)+'</span>';
+  return 'correndo…';
+}
+function famAdaptCell(f,liveTicks){
+  if(f.adaptTicks!==null){
+    const sub='<br><span class="note">'+f.adaptGens+' ger.'+(f.totalAdaptTicks>f.adaptTicks?' · total '+fmtYears(f.totalAdaptTicks):'')+'</span>';
+    return '<span style="color:var(--ok);font-weight:700">✔ '+fmtYears(f.adaptTicks)+'</span>'+sub;
+  }
+  return '<span style="color:var(--warn)">adaptando…</span><br><span class="note">'+fmtYears(liveTicks)+'</span>';
+}
+function updateFamTab(){
+  const s=evo.sim;
+  const livePhaseTicks=Math.max(0,(evo.totalTicks+s.world.tick)-evo.phase.startTicks);
+  const adapted=evo.fams.filter(f=>f.adaptTicks!==null);
+  const avgAdapt=adapted.length?' · média adaptação ('+adapted.length+'/'+evo.fams.length+'): <b>'+fmtYears(adapted.reduce((a,f)=>a+f.adaptTicks,0)/adapted.length)+'</b>':'';
+  $('sumBox').innerHTML='Geração <b>'+evo.gen+'</b> · semente '+s.world.seed+' · treino por reforço: <b>'+(cfg.train?'ligado':'desligado')+'</b> ('+evo.trainEpsTotal+' episódios)'+avgAdapt+' · 1 ano = 1 min simulado';
+  const h=evo.fams.map((f,i)=>{const d=s.dinos[i];
+    return '<tr class="'+(ui.sel===f.idx?'sel':'')+'" data-f="'+f.idx+'"><td>'+tagF(f)+'</td><td class="mono">'+d.brain.id+'</td><td>'+famResult(d)+(f.gens?'<br><span class="note">última: '+(f.lastDone?'✔ completou':'✖ '+(f.lastKiller||'—'))+'</span>':'')+'</td><td>'+d.passed+'<span class="note"> (melhor '+Math.max(f.bestPassed,d.passed)+')</span></td><td>'+Math.min(f.streak,cfg.K)+'/'+cfg.K+(f.streak>=cfg.K?' ✔':'')+'</td><td>'+famAdaptCell(f,livePhaseTicks)+'</td><td>'+f.lastDJ+'<span class="note"> / '+f.djTotal+'</span></td><td>'+f.trainEps+' ep.</td><td>'+f.mutCount+'</td><td><button class="mini warn" data-mut="'+f.idx+'">Mutar</button></td></tr>';}).join('');
+  if(h!==ui.famHtml){$('famBody').innerHTML=h;ui.famHtml=h;}
+}
+const LOGF=[['all','Tudo'],['ger','Gerações'],['fam','Famílias'],['mut','Mutações'],['marco','Marcos 100%'],['obst','Obstáculos'],['acao','Ações']];
+function updateLog(){
+  $('logFilters').innerHTML=LOGF.map(f=>'<button data-f="'+f[0]+'" class="'+(ui.logFilter===f[0]?'on':'')+'">'+f[1]+'</button>').join('');
+  const p=v=>String(v).padStart(2,'0'),rows=[];
+  for(let i=evo.logs.length-1;i>=0&&rows.length<220;i--){const l=evo.logs[i];if(ui.logFilter!=='all'&&l.cat!==ui.logFilter)continue;
+    const d=new Date(l.t);rows.push('<div class="lg '+l.cat+'"><span class="t">['+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'] G'+l.gen+'</span> '+l.msg.replace(/</g,'&lt;')+'</div>');}
+  $('logList').innerHTML=rows.join('')||'<div class="note">Sem registros.</div>';
+}
+function updateObs(){
+  $('djInfo').innerHTML='Pulos duplos na última geração: '+evo.fams.map(f=>'<span class="mono">'+f.code.slice(4)+': <b>'+f.lastDJ+'</b></span>').join(' · ')+' &nbsp;|&nbsp; total acumulado: <b>'+evo.fams.reduce((a,f)=>a+f.djTotal,0)+'</b>';
+}
+function updateTabs(){
+  if(ui.tab==='fam')updateFamTab();
+  else if(ui.tab==='obs')updateObs();
+  else if(ui.tab==='chart'&&ui.dirty.chart){drawChart(evo,ui.chartMetric);ui.dirty.chart=false;}
+  else if(ui.tab==='log'&&ui.dirty.log){updateLog();ui.dirty.log=false;}
+  else if(ui.tab==='play'&&play.sim){const s=play.sim;$('plScore').textContent=Math.floor(s.world.dist/10)+' m';const pd=s.dinos[0];$('plInfo').textContent='obstáculos: '+pd.passed+' · recorde: '+play.best+' m · pulo duplo: '+(pd.y>0?(pd.djAvail?'disponível':'usado'):'recarregado')+' ('+pd.djCount+' usados)';}
+}
+function setTab(t){
+  if(t===ui.tab)return;
+  if(t==='play'){ui.wasRunning=ui.running&&ui.stopAtGen===null;ui.running=false;ui.stopAtGen=null;if(!play.sim||play.sim.over)newPlay();}
+  if(ui.tab==='play'&&ui.wasRunning){ui.running=true;ui.wasRunning=false;}
+  ui.tab=t;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='tab-'+t));
+  ui.dirty.chart=ui.dirty.log=true;
+  requestAnimationFrame(()=>{fitAll();updateTabs();});
+}
+function fitAll(){fitCanvas($('game'));fitCanvas($('playCanvas'));}
+let lastTs=0,acc=0,lastUi=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(100,lastTs?ts-lastTs:16);lastTs=ts;
+  try{
+    if(ui.tab==='play')runPlay(dt);
+    else if(ui.running){
+      evo.realMs+=dt;
+      if(ui.speed==='turbo'||ui.stopAtGen!==null)runBudget(12);
+      else{acc+=dt*SPEEDS[ui.speed];let n=0;while(acc>=TICK_MS&&n<60&&ui.running){stepOne();acc-=TICK_MS;n++;}if(acc>TICK_MS*60)acc=0;}
+    }
+    if(ui.tab==='play'&&play.sim){const s=play.sim;drawScene($('playCanvas'),s,{solo:true,hud:'Você · obstáculos '+s.dinos[0].passed,over:s.over?'Game Over':null,over2:'Espaço para reiniciar'});}
+    else drawScene($('game'),evo.sim,{sel:ui.sel,hud:'Ger '+evo.gen+' · famílias vivas '+evo.sim.aliveCount+'/'+evo.fams.length+' · '+(ui.speed==='turbo'?'Turbo':ui.speed+'x')});
+    if(ts-lastUi>120){lastUi=ts;updateStatusChip();updateMetrics();updateRoster();updateTabs();}
+  }catch(e){ui.running=false;showError(e);}
+}
+function startPause(){
+  if(ui.tab==='play')return;
+  if(ui.running&&ui.stopAtGen===null){ui.running=false;userLog('Pausou a simulação.');}
+  else{ui.running=true;ui.stopAtGen=null;if(!ui.started){ui.started=true;userLog('Iniciou a simulação.');}else userLog('Retomou a simulação.');}
+}
+$('btnStart').onclick=startPause;
+$('btnStep').onclick=()=>{if(ui.tab==='play')return;ui.started=true;ui.stopAtGen=evo.gen;ui.running=true;userLog('Avançar 1 geração (geração '+evo.gen+').');};
+$('btnReset').onclick=()=>{
+  cfg.nFam=Math.max(4,Math.min(12,parseInt($('optNFam').value)||8));
+  evo=createEvo(cfg);ui.running=false;ui.started=false;ui.stopAtGen=null;ui.rosterKey='';ui.sel=0;ui.famHtml='';acc=0;
+  ui.dirty.chart=ui.dirty.log=true;userLog('Resetou a simulação: '+cfg.nFam+' famílias com genomas aleatórios.');toast('Simulação resetada.');
+};
+(function(){
+  const box=$('speedBtns');
+  [['1','1x'],['2','2x'],['5','5x'],['10','10x'],['turbo','Turbo']].forEach(([k,t])=>{
+    const b=document.createElement('button');b.textContent=t;if(k===ui.speed)b.classList.add('on');
+    b.onclick=()=>{ui.speed=k;acc=0;box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));userLog('Velocidade: '+t+'.');};
+    box.appendChild(b);
+  });
+})();
+function selFam(){const v=$('labTarget').value;return v==='all'?'all':parseInt(v);}
+function arm(type,fam,mulS,mulR){
+  const op={type:type,fam:fam,sigma:ui.sigma*mulS,rate:Math.min(0.6,ui.rate*mulR)};
+  queueOp(evo,op);ui.dirty.log=true;toast('Armado: '+opLabel(evo,op));
+}
+$('btnMutAll').onclick=()=>arm('mut','all',1,1);
+$('btnMutSel').onclick=()=>{const f=selFam();if(f==='all'){toast('Selecione uma família (alvo ou clique no roster).');return;}arm('mut',f,1,1);};
+$('btnPulse').onclick=()=>arm('pulse',selFam(),3,2.5);
+$('btnRand').onclick=()=>{const f=selFam();if(f==='all'){toast('Selecione a família cujo genoma será randomizado.');return;}arm('rand',f,1,1);};
+$('optSigma').onchange=()=>{ui.sigma=Math.max(0.02,Math.min(1.5,parseFloat($('optSigma').value)||0.25));$('optSigma').value=ui.sigma;};
+$('optRate').onchange=()=>{ui.rate=Math.max(1,Math.min(60,parseFloat($('optRate').value)||10))/100;$('optRate').value=Math.round(ui.rate*100);};
+$('optSigma').value=ui.sigma;$('optRate').value=Math.round(ui.rate*100);
+function selectFam(idx){ui.sel=ui.sel===idx?0:idx;$('labTarget').value=ui.sel?String(ui.sel):'all';ui.famHtml='';updateRoster();updateFamTab();}
+$('labTarget').onchange=()=>{const f=selFam();ui.sel=f==='all'?0:f;ui.famHtml='';};
+$('roster').onclick=e=>{const c=e.target.closest('.rchip');if(c)selectFam(parseInt(c.dataset.f));};
+$('famBody').onclick=e=>{
+  const mb=e.target.closest('button[data-mut]');
+  if(mb){const f=parseInt(mb.dataset.mut);queueOp(evo,{type:'mut',fam:f,sigma:ui.sigma,rate:ui.rate});ui.dirty.log=true;toast('Mutação manual armada para '+famCode(f)+'.');return;}
+  const tr=e.target.closest('tr[data-f]');if(tr)selectFam(parseInt(tr.dataset.f));
+};
+$('optTrain').checked=cfg.train;$('optTrainEps').value=cfg.trainEps;$('optLr').value=cfg.lr;
+$('optTrain').onchange=()=>{cfg.train=$('optTrain').checked;userLog('Treino por reforço '+(cfg.train?'ligado':'desligado (genomas totalmente congelados)')+'.');};
+$('optTrainEps').onchange=()=>{cfg.trainEps=Math.max(1,Math.min(40,parseInt($('optTrainEps').value)||12));$('optTrainEps').value=cfg.trainEps;};
+$('optLr').onchange=()=>{cfg.lr=Math.max(0.001,Math.min(0.2,parseFloat($('optLr').value)||0.02));$('optLr').value=cfg.lr;};
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(exportBrains(evo))],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dino-familias-G'+evo.gen+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);userLog('Exportou '+evo.fams.length+' cérebros (JSON).');
+};
+$('btnImport').onclick=()=>$('fileImport').click();
+$('fileImport').onchange=ev=>{
+  const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{let res;try{res=importBrains(evo,JSON.parse(rd.result));}catch(e){res={ok:false,msg:'JSON inválido: '+e.message};}
+    toast(res.msg);if(res.ok){ui.rosterKey='';ui.famHtml='';ui.running=false;ui.dirty.log=true;}};
+  rd.readAsText(f);ev.target.value='';
+};
+const OPTS=[['optLow','pLow','Ptero baixo'],['optMid','pMid','Ptero médio'],['optHigh','pHigh','Ptero alto'],['optWall','wall','Cacto parede'],['optGiant','giant','Cacto gigante'],['optSpikes','spikesRow','Fileira de espinhos grande']];
+function syncOpts(){
+  OPTS.forEach(([id,k])=>{$(id).checked=cfg[k];});
+  const nxt=STAGES.find(s=>!cfg[s[0]]);
+  $('addHint').textContent=nxt?'Próximo na sequência: '+nxt[1]+' (ou escolha qualquer um acima para lançar na hora).':'Todos os tipos ativos — use o botão acima para lançar um obstáculo específico imediatamente.';
+  $('optMaxSpeed').value=cfg.maxSpeed;
+}
+OPTS.forEach(([id,k,label])=>{
+  $(id).onchange=()=>{
+    if($(id).checked){
+      const l=activateAndSpawnObstacle(evo,k);
+      toast('Ativado e lançado na pista: '+l);
+    }else{
+      cfg[k]=false;
+      noteDifficulty(evo,'− '+label,false);
+      toast('Desativado: '+label);
+    }
+    ui.dirty.log=ui.dirty.chart=true;syncOpts();
+  };
+});
+$('btnSpawnSpec').onclick=()=>{
+  const k=$('selObsType').value;
+  const l=activateAndSpawnObstacle(evo,k);
+  toast('Lançado na pista: '+l);
+  ui.dirty.log=ui.dirty.chart=true;syncOpts();
+};
+$('btnAddObs').onclick=()=>{
+  const l=addNextObstacle(evo);
+  if(l)toast('Ativado e lançado: '+l);
+  else toast('Dificuldade máxima já atingida.');
+  ui.dirty.log=ui.dirty.chart=true;syncOpts();
+};
+function numOpt(id,get,set,min,max,label){
+  const el=$(id);el.value=get();
+  el.onchange=()=>{let v=parseFloat(el.value);if(!isFinite(v))v=get();v=Math.max(min,Math.min(max,v));set(v);el.value=get();
+    noteDifficulty(evo,label+' = '+get(),false);ui.dirty.log=ui.dirty.chart=true;};
+}
+numOpt('optAccel',()=>+(cfg.accel*1000).toFixed(2),v=>{cfg.accel=v/1000;},0,5,'Aceleração');
+numOpt('optMaxSpeed',()=>cfg.maxSpeed,v=>{cfg.maxSpeed=Math.round(v);},8,18,'Velocidade máxima');
+numOpt('optGoal',()=>cfg.goal,v=>{cfg.goal=Math.round(v);evo.sim.goal=cfg.goal;},5,300,'Meta');
+numOpt('optK',()=>cfg.K,v=>{cfg.K=Math.round(v);},1,10,'K');
+$('optDensity').value=String(cfg.gapRand);
+$('optDensity').onchange=()=>{cfg.gapRand=parseFloat($('optDensity').value);noteDifficulty(evo,'Densidade '+$('optDensity').selectedOptions[0].text,false);ui.dirty.log=true;};
+$('optNFam').value=cfg.nFam;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab);};
+[['chSurv','surv'],['chObst','obst'],['chDist','dist']].forEach(([id,m])=>{$(id).onclick=()=>{ui.chartMetric=m;['chSurv','chObst','chDist'].forEach(x=>$(x).classList.toggle('on',x===id));drawChart(evo,m);};});
+$('logFilters').onclick=e=>{const b=e.target.closest('button');if(b){ui.logFilter=b.dataset.f;updateLog();}};
+function typing(e){const t=e.target&&e.target.tagName;return t==='INPUT'||t==='SELECT'||t==='TEXTAREA';}
+window.addEventListener('keydown',e=>{
+  if(ui.tab!=='play'||typing(e))return;
+  if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(play.sim&&play.sim.over){newPlay();return;}if(!e.repeat&&!play.keys.jump)play.jumpLatch=true;play.keys.jump=true;}
+  else if(e.code==='ArrowDown'){e.preventDefault();play.keys.down=true;}
+  else if(e.code==='Enter'&&play.sim&&play.sim.over)newPlay();
+});
+window.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')play.keys.jump=false;if(e.code==='ArrowDown')play.keys.down=false;});
+window.addEventListener('blur',()=>{play.keys.jump=false;play.keys.down=false;});
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>{fitAll();ui.dirty.chart=true;});ro.observe($('game').parentElement);ro.observe($('tab-chart'));}
+window.addEventListener('resize',()=>{fitAll();ui.dirty.chart=true;});
+syncOpts();fitAll();updateStatusChip();updateMetrics();updateRoster();updateFamTab();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
