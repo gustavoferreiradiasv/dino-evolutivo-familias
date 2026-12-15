@@ -92,7 +92,7 @@ tr.sel td{background:#0c2540}
  </div>
  <div class="ctrl">
   <button id="btnStart" class="primary">▶ Iniciar</button>
-  <button id="btnStep">Avançar 1 geração</button>
+  <button id="btnStep">Avançar 1 ciclo</button>
   <button id="btnReset" class="bad">Resetar</button>
   <span id="speedBtns" class="seg"></span>
  </div>
@@ -101,9 +101,9 @@ tr.sel td{background:#0c2540}
 <section>
  <div class="panel"><canvas id="game" data-ar="0.2889"></canvas></div>
  <div class="metrics">
-  <div class="card"><small>Geração</small><b id="mGen">1</b></div>
-  <div class="card"><small>Famílias vivas</small><b id="mAlive">0/0</b></div>
-  <div class="card"><small>Sobrevivência</small><b id="mSurv">0%</b></div>
+  <div class="card"><small>Geração média</small><b id="mGen">1</b></div>
+  <div class="card"><small>Famílias ativas</small><b id="mAlive">0/0</b></div>
+  <div class="card"><small>Descendentes</small><b id="mSurv">0</b></div>
   <div class="card"><small>Recorde (obst.)</small><b id="mRecord">0</b></div>
   <div class="card"><small>Velocidade</small><b id="mSpeed">6.0</b></div>
   <div class="card"><small>Distância</small><b id="mDist">0 m</b></div>
@@ -113,7 +113,7 @@ tr.sel td{background:#0c2540}
   <div class="mastery">
    <div><span id="msStatus" class="badge">Em evolução</span><div class="bar"><i id="msBar"></i></div>
     <div class="note" id="msStable"></div><div class="note" id="msGoalTxt"></div></div>
-   <div><div class="note">Gerações até 100% (fase atual)</div><b id="msGens" style="font-size:20px">—</b>
+   <div><div class="note">Ciclos até 100% (fase atual)</div><b id="msGens" style="font-size:20px">—</b>
     <div class="note">Sequência: <span id="msStreak">0/4</span></div><div class="note">Fase: <span id="msPhase"></span></div></div>
    <div><div class="note">Tempo até 100% (simulado · real)</div><b id="msTime" style="font-size:16px">—</b>
     <div class="note">Total da simulação: <span id="msTotal">00m 00s</span> · real <span id="msReal">00m 00s</span></div></div>
@@ -133,7 +133,7 @@ tr.sel td{background:#0c2540}
 
  <div id="tab-fam" class="tabpane active">
   <div id="sumBox" class="note"></div>
-  <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Família · cor</th><th>Representante</th><th>Resultado (ger. atual/última)</th><th>Obst.</th><th>Sequência</th><th>Adaptação total<br>(anos)</th><th>Pulos duplos<br>(últ./total)</th><th>Treino</th><th>Mut. manuais</th><th></th></tr></thead><tbody id="famBody"></tbody></table></div>
+  <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Família · cor</th><th>Descendente</th><th>Estado / última morte</th><th>Obst.</th><th>Sequência</th><th>Adaptação total<br>(anos)</th><th>Pulos duplos<br>(últ./total)</th><th>Treino</th><th>Mut. manuais</th><th></th></tr></thead><tbody id="famBody"></tbody></table></div>
  </div>
 
  <div id="tab-obs" class="tabpane">
@@ -188,7 +188,7 @@ tr.sel td{background:#0c2540}
  <div id="tab-lab" class="tabpane">
   <div class="card2">
    <h4>Mutação manual</h4>
-   <div class="note">O genoma <b>não sofre mutação automática</b>: só muda pelo treino por reforço (ajuste direcionado de pesos) e pelos botões abaixo, aplicados no início da próxima geração.</div>
+   <div class="note">O genoma <b>não sofre mutação automática</b>: só muda pelo treino por reforço quando o membro da família morre e pelos botões abaixo, aplicados quando o próximo descendente daquela família nascer.</div>
    <div class="fgrid" style="margin-top:8px">
     <label class="f">Família alvo<select id="labTarget"></select></label>
     <label class="f">σ (intensidade)<input type="number" id="optSigma" step="0.05" min="0.02" max="1.5"></label>
@@ -206,7 +206,7 @@ tr.sel td{background:#0c2540}
    <h4>Treino por reforço</h4>
    <div class="fgrid">
     <label class="chk"><input type="checkbox" id="optTrain"> Treino ligado</label>
-    <label class="f">Episódios por geração<input type="number" id="optTrainEps" min="1" max="40"></label>
+    <label class="f">Episódios por morte<input type="number" id="optTrainEps" min="1" max="40"></label>
     <label class="f">Taxa de aprendizado<input type="number" id="optLr" step="0.005" min="0.001" max="0.2"></label>
    </div>
   </div>
@@ -221,7 +221,7 @@ tr.sel td{background:#0c2540}
  </div>
 
  <div id="tab-chart" class="tabpane">
-  <div class="row"><button id="chSurv" class="on">Sobrevivência (%)</button><button id="chObst">Obstáculos</button><button id="chDist">Distância (m)</button></div>
+  <div class="row"><button id="chSurv" class="on">Descendentes gerados</button><button id="chObst">Obstáculos</button><button id="chDist">Distância (m)</button></div>
   <canvas id="chart"></canvas>
  </div>
  <div id="tab-play" class="tabpane">
@@ -242,7 +242,7 @@ tr.sel td{background:#0c2540}
 //#ENGINE_START
 const W=900,H=260,GROUND_Y=214,DINO_X=70;
 const TICK_MS=1000/60;
-const TICKS_PER_YEAR=3600; // 1 minuto simulado (60s * 60 ticks) = 1 ano evolutivo
+const TICKS_PER_YEAR=3600;
 const GRAVITY=0.62,JUMP_V=11.8,FAST_FALL=3,AIR_TICKS=Math.ceil(2*JUMP_V/GRAVITY);
 const START_SPEED=6,MAX_SPEED=13;
 const STAND={dx:4,w:34,h:42},DUCK={dx:2,w:48,h:24};
@@ -362,11 +362,11 @@ function stepDino(d,act,w,a){
   if(d.y>0||d.vy>0){d.vy-=GRAVITY*(fast?FAST_FALL:1);d.y+=d.vy;if(d.y<=0){d.y=0;d.vy=0;}}
 }
 function dinoFitness(d){return d.deathDist/10+25*d.passed+18*d.duckCredits+(d.alive?60:-12)-1.5*d.blind+(d.killer&&d.killer.air?10:0);}
-function createSimRaw(cfg,seed,dinos,cap,maxTicks){
+function createSimRaw(cfg,seed,dinos,cap,maxTicks,stopOnGoal){
   const world={seed:seed,rng:mulberry32(seed),tick:0,speed:START_SPEED,dist:0,obstacles:[],nid:1,lastRight:420,gap:0,
     next1:null,next2:null,inp:new Float32Array(NIN)};
   world.gap=rollGap(world,cfg);
-  return {world:world,dinos:dinos,cfg:cfg,cap:cap,maxTicks:maxTicks,over:false,endReason:'',aliveCount:dinos.length,maxPassed:0,humanAction:0,goal:cfg.goal,sampleRng:null};
+  return {world:world,dinos:dinos,cfg:cfg,cap:cap,maxTicks:maxTicks,stopOnGoal:!!stopOnGoal,over:false,endReason:'',aliveCount:dinos.length,maxPassed:0,humanAction:0,goal:cfg.goal,sampleRng:null,onDinoDeath:null};
 }
 function simTick(sim){
   if(sim.over)return;
@@ -380,8 +380,9 @@ function simTick(sim){
   inp[5]=b?clamp((b.x-front)/200,-0.5,3):3;
   inp[6]=b?b.h/60:0;inp[7]=b?b.yb/80:0;inp[8]=b?b.type:0;
   inp[13]=(w.speed-START_SPEED)/(13-START_SPEED);
-  for(const d of dinos){
-    if(!d.alive||d.finished)continue;
+  for(let i=0;i<dinos.length;i++){
+    const d=dinos[i];
+    if(!d.alive||(sim.stopOnGoal&&d.finished))continue;
     let act;
     if(d.human)act=sim.humanAction|0;
     else{
@@ -409,20 +410,23 @@ function simTick(sim){
   for(let i=0;i<obs.length;i++){
     const o=obs[i];if(o.x>DINO_X+80)break;
     if(o.x<DINO_X+60&&o.x+o.w>DINO_X){
-      for(const d of dinos){
-        if(!d.alive||d.finished)continue;
+      for(let di=0;di<dinos.length;di++){
+        const d=dinos[di];
+        if(!d.alive||(sim.stopOnGoal&&d.finished))continue;
         if(collide(d,o)){
           d.alive=false;d.deathDist=w.dist;d.deathTick=w.tick;if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]-=1;
           d.killer={type:o.type,tier:o.tier,size:o.size,air:d.y>0.5};
+          if(sim.onDinoDeath)sim.onDinoDeath(d,di,w);
         }else if(o.type===1&&o.tier==='mid'&&d.y<=0&&d.ducking)d.duckFlag=true;
       }
     }
     if(!o.passed&&o.x+o.w<DINO_X+4){
       o.passed=true;
-      for(const d of dinos){
-        if(!d.alive||d.finished)continue;
+      for(let di=0;di<dinos.length;di++){
+        const d=dinos[di];
+        if(!d.alive||(sim.stopOnGoal&&d.finished))continue;
         d.passed++;if(d.rec&&d.rec.n>0)d.rec.R[d.rec.n-1]+=1;
-        if(d.passed>=sim.goal){d.finished=true;d.deathDist=w.dist;d.deathTick=w.tick;}
+        if(d.passed>=sim.goal)d.finished=true;
         if(o.type===1){d.pteroPassed++;if(o.tier==='mid'&&d.duckFlag)d.duckCredits++;}
         d.duckFlag=false;
       }
@@ -430,9 +434,9 @@ function simTick(sim){
   }
   while(obs.length&&obs[0].x+obs[0].w<-30)obs.shift();
   let al=0,mp=0,pend=0;
-  for(const d of dinos){if(d.alive)al++;if(d.alive&&!d.finished)pend++;if(d.passed>mp)mp=d.passed;}
+  for(let di=0;di<dinos.length;di++){const d=dinos[di];if(d.alive)al++;if(d.alive&&!(sim.stopOnGoal&&d.finished))pend++;if(d.passed>mp)mp=d.passed;}
   sim.aliveCount=al;sim.maxPassed=mp;sim.pending=pend;
-  if(pend===0){sim.over=true;sim.endReason=al===dinos.length?'todas completaram a meta':'resolvida';}
+  if(pend===0){sim.over=true;sim.endReason=al===dinos.length?'todas completaram a meta':'todos morreram';}
   else if(w.tick>=sim.maxTicks){sim.over=true;sim.endReason='limite de tempo';}
 }
 function describeKiller(k){
@@ -450,24 +454,91 @@ const TR_RET=new Float32Array(TR_MAXT),TR_GRAD=new Float32Array(GENOME_SIZE);
 function pad2(n){return String(n).padStart(2,'0');}
 function logEvt(evo,cat,msg){evo.logs.push({t:Date.now(),gen:evo.gen,cat:cat,msg:msg});if(evo.logs.length>800)evo.logs.shift();}
 function newFamily(i,r){
-  return {idx:i+1,code:'FAM-'+pad2(i+1),color:FAM_COLORS[i%FAM_COLORS.length],genome:policyGenome(r),
+  return {idx:i+1,famGen:1,descendants:0,code:'FAM-'+pad2(i+1),color:FAM_COLORS[i%FAM_COLORS.length],genome:policyGenome(r),
     m:new Float32Array(GENOME_SIZE),v:new Float32Array(GENOME_SIZE),t:0,gens:0,streak:0,doneTotal:0,bestPassed:0,bestDist:0,
     djTotal:0,lastDJ:0,lastPassed:0,lastDist:0,lastDone:false,lastKiller:'',trainEps:0,mutCount:0,lastMutGen:0,
     adaptTicks:null,adaptGens:null,totalAdaptTicks:null,adaptCount:0};
 }
-function famBrain(evo,f){return {id:'G'+evo.gen+'-F'+pad2(f.idx),famIdx:f.idx,famCode:f.code,color:f.color,genome:f.genome};}
+function famBrain(evo,f){return {id:'G'+f.famGen+'-F'+pad2(f.idx),famIdx:f.idx,famCode:f.code,color:f.color,genome:f.genome};}
+function applyOpsForFamily(evo,f){
+  const keep=[];
+  for(const op of evo.pendingOps){
+    if(op.fam==='all'||op.fam===f.idx){
+      if(op.type==='rand'){f.genome=policyGenome(evo.rng);f.m.fill(0);f.v.fill(0);f.t=0;f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=f.famGen;evo.manualMuts++;
+        logEvt(evo,'mut','Genoma randomizado manualmente: '+f.code+' no descendente G'+f.famGen+'-F'+pad2(f.idx)+'.');}
+      else{const ch=mutateGenome(f.genome,op.rate,op.sigma,evo.rng);f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=f.famGen;evo.manualMuts++;
+        logEvt(evo,'mut','Mutação manual aplicada: '+f.code+' · σ='+op.sigma.toFixed(2)+' · '+ch+'/'+GENOME_SIZE+' pesos · descendente G'+f.famGen+'-F'+pad2(f.idx)+'.');}
+      if(op.fam==='all')keep.push(op);
+    }else keep.push(op);
+  }
+  evo.pendingOps=keep;
+}
+function handleFamilyDeath(evo,d,di,w){
+  const f=evo.fams[di],cfg=evo.cfg;
+  d.fit=dinoFitness(d);
+  f.gens++;f.descendants++;
+  f.lastDJ=d.djCount;f.djTotal+=d.djCount;
+  f.lastPassed=d.passed;f.lastDist=d.deathDist/10;
+  f.lastDone=d.finished;f.lastKiller=describeKiller(d.killer);
+  if(d.passed>f.bestPassed)f.bestPassed=d.passed;
+  if(f.lastDist>f.bestDist)f.bestDist=f.lastDist;
+  if(d.passed>evo.recordPassed)evo.recordPassed=d.passed;
+  if(f.lastDist>evo.recordDist)evo.recordDist=f.lastDist;
+  if(d.finished){
+    f.streak++;f.doneTotal++;
+    if(f.streak>=cfg.K&&f.adaptTicks===null){
+      f.adaptTicks=Math.max(1,(evo.totalTicks+w.tick)-evo.phase.startTicks);
+      f.adaptGens=f.famGen;
+      f.totalAdaptTicks=evo.totalTicks+w.tick;
+      f.adaptCount++;
+      logEvt(evo,'fam',f.code+' atingiu adaptação total ('+evo.phase.label+') em '+fmtYears(f.adaptTicks)+' ('+f.famGen+' gerações da família).');
+    }
+  }else{
+    f.streak=0;
+    if(f.adaptTicks!==null){f.adaptTicks=null;f.adaptGens=null;}
+  }
+  evo.totalDescendants++;
+  const avgGen=evo.fams.reduce((a,x)=>a+x.famGen,0)/evo.fams.length;
+  evo.gen=Math.max(1,Math.round(avgGen));
+  evo.history.push({gen:evo.totalDescendants,surv:Math.min(100,(evo.fams.filter(x=>x.streak>=cfg.K).length/evo.fams.length)*100),
+    best:evo.recordPassed,avg:evo.fams.reduce((a,x)=>a+x.lastPassed,0)/evo.fams.length,
+    bestDist:evo.recordDist,avgDist:evo.fams.reduce((a,x)=>a+x.lastDist,0)/evo.fams.length,
+    done:evo.fams.filter(x=>x.lastDone).length,n:evo.fams.length,ticks:w.tick});
+  if(evo.history.length>3000)evo.history.shift();
+  const stable=evo.fams.filter(x=>x.streak>=cfg.K).length;
+  if(stable===evo.fams.length)evo.streak++;else evo.streak=0;
+  if(!evo.mastered&&evo.streak>=cfg.K){
+    evo.mastered={gen:evo.totalDescendants,phaseGens:evo.totalDescendants,simTicks:(evo.totalTicks+w.tick)-evo.phase.startTicks,realMs:evo.realMs-evo.phase.startRealMs,label:evo.phase.label};
+    evo.masteryCount++;evo.adapting=false;
+    evo.markers.push({gen:evo.totalDescendants,type:'mastery',label:'100%'});
+    logEvt(evo,'marco','DOMÍNIO 100% ATINGIDO ('+evo.phase.label+'): todas as '+evo.fams.length+' famílias alcançaram estabilidade.');
+  }
+  if(cfg.train){
+    if(!d.finished)trainFamily(evo,f,1,w.seed);
+    else if(cfg.trainDone>0)trainFamily(evo,f,cfg.trainDone);
+  }
+  f.famGen++;
+  applyOpsForFamily(evo,f);
+  const nextDino=makeDino(famBrain(evo,f),di);
+  nextDino.y=0;nextDino.vy=0;nextDino.ducking=false;
+  evo.sim.dinos[di]=nextDino;
+  evo.sim.aliveCount=evo.sim.dinos.filter(x=>x.alive).length;
+  logEvt(evo,'fam',f.code+' morreu em '+(f.lastKiller||'colisão')+' ('+d.passed+' obst.) e gerou o descendente G'+f.famGen+'-F'+pad2(f.idx)+' sem esperar as outras famílias.');
+}
 function makeSim(evo){
   const seed=(evo.rng()*4294967296)>>>0;
   const dinos=evo.fams.map((f,i)=>makeDino(famBrain(evo,f),i));
-  return createSimRaw(evo.cfg,seed,dinos,Infinity,60*60*5);
+  const sim=createSimRaw(evo.cfg,seed,dinos,Infinity,Infinity,false);
+  sim.onDinoDeath=(d,di,w)=>handleFamilyDeath(evo,d,di,w);
+  return sim;
 }
 function createEvo(cfg){
-  const evo={cfg:cfg,rng:mulberry32(cfg.seed||((Math.random()*4294967296)>>>0)),gen:1,fams:[],history:[],logs:[],markers:[],
+  const evo={cfg:cfg,rng:mulberry32(cfg.seed||((Math.random()*4294967296)>>>0)),gen:1,totalDescendants:0,fams:[],history:[],logs:[],markers:[],
     totalTicks:0,realMs:0,streak:0,mastered:null,adapting:false,masteryCount:0,recordPassed:0,recordDist:0,pendingOps:[],
     phase:{label:'Base: cactos',startGen:1,startTicks:0,startRealMs:0},lastDone:0,manualMuts:0,autoMuts:0,trainEpsTotal:0};
   const n=Math.max(4,Math.min(12,cfg.nFam|0));
   for(let i=0;i<n;i++)evo.fams.push(newFamily(i,evo.rng));
-  logEvt(evo,'ger','Geração 1: '+n+' famílias independentes, 1 dinossauro por família. Sem mutação automática.');
+  logEvt(evo,'ger','Iniciado: '+n+' famílias independentes. Quando a dinossaura de uma família morrer, ela já gera um novo descendente imediatamente.');
   evo.sim=makeSim(evo);
   return evo;
 }
@@ -512,7 +583,7 @@ function trainFamily(evo,fam,lrScale,evalSeed){lrScale=lrScale===undefined?1:lrS
   for(let e=0;e<(cfg.trainEps|0);e++){
     const d=makeDino({genome:fam.genome},0);d.rec=TR_REC;TR_REC.n=0;
     const seed=(evalSeed!==undefined&&e<(cfg.replay|0))?evalSeed:((evo.rng()*4294967296)>>>0);
-    const sim=createSimRaw(cfg,seed,[d],Infinity,TR_MAXT);sim.sampleRng=evo.rng;
+    const sim=createSimRaw(cfg,seed,[d],Infinity,TR_MAXT,true);sim.sampleRng=evo.rng;
     while(!sim.over)simTick(sim);
     const n=TR_REC.n;fam.trainEps++;evo.trainEpsTotal++;
     if(n<2)continue;
@@ -531,40 +602,27 @@ function trainFamily(evo,fam,lrScale,evalSeed){lrScale=lrScale===undefined?1:lrS
     g[i]=clamp(g[i]-lr*(fam.m[i]/c1)/(Math.sqrt(fam.v[i]/c2)+1e-8),-8,8);
   }
 }
-function queueOp(evo,op){evo.pendingOps.push(op);logEvt(evo,'mut','Mutação manual armada: '+opLabel(evo,op)+' — será aplicada no início da próxima geração.');}
+function queueOp(evo,op){evo.pendingOps.push(op);logEvt(evo,'mut','Mutação manual armada: '+opLabel(evo,op)+' — será aplicada quando o próximo descendente da família nascer.');}
 function opLabel(evo,op){
   const who=op.fam==='all'?'todas as famílias':evo.fams.find(f=>f.idx===op.fam).code;
   if(op.type==='rand')return 'randomizar genoma de '+who;
   return (op.type==='pulse'?'pulso forte':'mutar')+' '+who+' (σ='+op.sigma.toFixed(2)+', '+Math.round(op.rate*100)+'% dos pesos)';
-}
-function applyOps(evo){
-  for(const op of evo.pendingOps){
-    const targets=op.fam==='all'?evo.fams:evo.fams.filter(f=>f.idx===op.fam);
-    for(const f of targets){
-      if(op.type==='rand'){f.genome=policyGenome(evo.rng);f.m.fill(0);f.v.fill(0);f.t=0;f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=evo.gen;evo.manualMuts++;
-        logEvt(evo,'mut','Genoma randomizado manualmente: '+f.code+' (início da geração '+evo.gen+').');}
-      else{const ch=mutateGenome(f.genome,op.rate,op.sigma,evo.rng);f.streak=0;f.adaptTicks=null;f.adaptGens=null;f.mutCount++;f.lastMutGen=evo.gen;evo.manualMuts++;
-        logEvt(evo,'mut','Mutação manual aplicada: '+f.code+' · σ='+op.sigma.toFixed(2)+' · '+ch+'/'+GENOME_SIZE+' pesos ('+(op.type==='pulse'?'pulso forte':'normal')+') · início da geração '+evo.gen+'.');}
-    }
-  }
-  if(evo.pendingOps.length){evo.streak=0;if(evo.mastered){evo.mastered=null;evo.adapting=true;}}
-  evo.pendingOps=[];
 }
 function noteDifficulty(evo,label,isObstacle){
   evo.streak=0;
   for(const f of evo.fams){f.streak=0;f.adaptTicks=null;f.adaptGens=null;}
   if(evo.mastered||evo.masteryCount>0)evo.adapting=true;
   evo.mastered=null;
-  evo.phase={label:label,startGen:evo.gen,startTicks:evo.totalTicks,startRealMs:evo.realMs};
-  evo.markers.push({gen:evo.gen,type:'obst',label:label});
-  logEvt(evo,'obst',(isObstacle?'Novo obstáculo adicionado na Geração '+evo.gen+' ('+label+')':'Dificuldade alterada na Geração '+evo.gen+' ('+label+')')+' — reavaliando sobrevivência de 100% das famílias.');
+  evo.phase={label:label,startGen:evo.totalDescendants+1,startTicks:evo.totalTicks+evo.sim.world.tick,startRealMs:evo.realMs};
+  evo.markers.push({gen:evo.totalDescendants,type:'obst',label:label});
+  logEvt(evo,'obst',(isObstacle?'Novo obstáculo adicionado ('+label+')':'Dificuldade alterada ('+label+')')+' — reavaliando estabilidade das famílias.');
 }
 function activateAndSpawnObstacle(evo,kind){
   const label=OBS_LABELS[kind]||kind;
   const wasActive=!!evo.cfg[kind];
   evo.cfg[kind]=true;
   if(!wasActive)noteDifficulty(evo,'+ '+label,true);
-  else logEvt(evo,'obst','Obstáculo '+label+' lançado imediatamente na pista (geração '+evo.gen+').');
+  else logEvt(evo,'obst','Obstáculo '+label+' lançado imediatamente na pista.');
   injectObstacleNow(evo.sim,kind);
   return label;
 }
@@ -573,49 +631,6 @@ function addNextObstacle(evo){
   for(const [k] of STAGES){if(!cfg[k])return activateAndSpawnObstacle(evo,k);}
   if(cfg.maxSpeed<18){cfg.maxSpeed+=1;noteDifficulty(evo,'+ velocidade máxima '+cfg.maxSpeed,true);return 'Velocidade máxima '+cfg.maxSpeed;}
   return null;
-}
-function finishGeneration(evo){
-  const sim=evo.sim,w=sim.world,cfg=evo.cfg,dinos=sim.dinos,n=dinos.length,g=evo.gen;
-  evo.totalTicks+=w.tick;
-  let done=0,sumP=0,bestP=0,bestD=0,sumD=0;
-  dinos.forEach((d,i)=>{
-    if(!d.finished)d.deathDist=w.dist;
-    d.fit=dinoFitness(d);const f=evo.fams[i];
-    f.gens++;f.lastDJ=d.djCount;f.djTotal+=d.djCount;f.lastPassed=d.passed;f.lastDist=d.deathDist/10;f.lastDone=d.finished;f.lastKiller=d.finished?'':describeKiller(d.killer);
-    if(d.finished){
-      done++;f.streak++;f.doneTotal++;
-      if(f.streak>=cfg.K&&f.adaptTicks===null){
-        f.adaptTicks=Math.max(1,evo.totalTicks-evo.phase.startTicks);
-        f.adaptGens=g-evo.phase.startGen+1;
-        f.totalAdaptTicks=evo.totalTicks;
-        f.adaptCount++;
-        logEvt(evo,'fam',f.code+' atingiu adaptação total ('+evo.phase.label+') em '+fmtYears(f.adaptTicks)+' ('+f.adaptGens+' ger.).');
-      }
-    }else{
-      f.streak=0;
-      if(f.adaptTicks!==null){f.adaptTicks=null;f.adaptGens=null;}
-    }
-    if(d.passed>f.bestPassed)f.bestPassed=d.passed;if(f.lastDist>f.bestDist)f.bestDist=f.lastDist;
-    sumP+=d.passed;sumD+=f.lastDist;if(d.passed>bestP)bestP=d.passed;if(f.lastDist>bestD)bestD=f.lastDist;
-  });
-  evo.lastDone=done;
-  const h={gen:g,surv:done/n*100,best:bestP,avg:sumP/n,bestDist:bestD,avgDist:sumD/n,done:done,n:n,ticks:w.tick};
-  evo.history.push(h);if(evo.history.length>3000)evo.history.shift();
-  if(bestP>evo.recordPassed){evo.recordPassed=bestP;}
-  if(bestD>evo.recordDist)evo.recordDist=bestD;
-  const stable=evo.fams.filter(f=>f.streak>=cfg.K).length;
-  if(done===n)evo.streak++;else evo.streak=0;
-  logEvt(evo,'ger','Ger '+g+': '+done+'/'+n+' famílias completaram '+cfg.goal+' obstáculos · melhor '+bestP+' · média '+h.avg.toFixed(1)+' · estáveis '+stable+'/'+n+' · sequência '+evo.streak+'/'+cfg.K+' ('+sim.endReason+')');
-  if(!evo.mastered&&evo.streak>=cfg.K){
-    evo.mastered={gen:g,phaseGens:g-evo.phase.startGen+1,simTicks:evo.totalTicks-evo.phase.startTicks,realMs:evo.realMs-evo.phase.startRealMs,label:evo.phase.label};
-    evo.masteryCount++;evo.adapting=false;
-    evo.markers.push({gen:g,type:'mastery',label:'100%'});
-    logEvt(evo,'marco','DOMÍNIO 100% ATINGIDO na Geração '+g+' ('+evo.phase.label+'): todas as '+n+' famílias sobreviveram '+cfg.K+' gerações seguidas; '+evo.mastered.phaseGens+' gerações nesta fase.');
-  }
-  if(cfg.train){evo.fams.forEach((f,i)=>{if(!dinos[i].finished)trainFamily(evo,f,1,w.seed);else if(cfg.trainDone>0)trainFamily(evo,f,cfg.trainDone);});}
-  applyOps(evo);
-  evo.gen=g+1;evo.sim=makeSim(evo);
-  return h;
 }
 function exportBrains(evo){
   return {format:'dino-familias-v2',arch:ARCH,generation:evo.gen,goal:evo.cfg.goal,
@@ -827,7 +842,7 @@ function drawScene(cv,sim,opt){
   ctx.fillStyle='#5b6b99';ctx.fillRect(0,GROUND_Y+1,W,2);
   for(let i=0;i<30;i++){const bx=i*37+(i*i*11)%23,x=(((bx-w.dist)%(W+37))+W+37)%(W+37)-20;ctx.fillRect(x,GROUND_Y+8+(i*7)%16,2+(i%3)*3,2);}
   for(const o of w.obstacles){if(o.x>W+60||o.x+o.w<-60)continue;if(o.type===0){if(o.size==='P')drawSpikes(ctx,o);else drawCactus(ctx,o);}else drawPtero(ctx,o,w.tick);}
-  let lead=null;const act=sim.dinos.filter(d=>d.alive&&!d.finished);
+  let lead=null;const act=sim.dinos.filter(d=>d.alive);
   for(const d of act){if(!lead||d.passed>lead.passed)lead=d;}
   const sel=opt.sel?act.find(d=>d.brain.famIdx===opt.sel):null;
   for(const d of act){if(d!==lead&&d!==sel)drawDino(ctx,d,d.brain.color,opt.solo?1:0.62,w.tick);}
@@ -836,7 +851,7 @@ function drawScene(cv,sim,opt){
   for(const d of act)drawDJ(ctx,d,w);
   const tg=sel||lead;
   if(tg&&!opt.solo){ctx.fillStyle='#fde68a';ctx.font='11px ui-monospace,monospace';ctx.textAlign='left';
-    ctx.fillText((sel?'◉ ':'★ ')+tg.brain.famCode+' · '+tg.brain.id,DINO_X-8,GROUND_Y-tg.y-60);}
+    ctx.fillText((sel?'◉ ':'★ ')+tg.brain.famCode+' · '+tg.brain.id+(tg.finished?' ✔':''),DINO_X-8,GROUND_Y-tg.y-60);}
   ctx.fillStyle='#93a0c8';ctx.font='12px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(opt.hud||'',10,18);
   if(opt.over){ctx.fillStyle='rgba(11,16,32,.72)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 26px system-ui';ctx.textAlign='center';
     ctx.fillText(opt.over,W/2,H/2-6);ctx.font='14px system-ui';ctx.fillStyle='#93a0c8';ctx.fillText(opt.over2||'',W/2,H/2+20);ctx.textAlign='left';}
@@ -847,32 +862,26 @@ function drawChart(evo,metric){
   ctx.setTransform(cv._k,0,0,cv._k,0,0);ctx.fillStyle='#0e1630';ctx.fillRect(0,0,Wc,Hc);
   const hist=evo.history,pad={l:46,r:14,t:34,b:30},pw=Wc-pad.l-pad.r,ph=Hc-pad.t-pad.b;
   ctx.font='11px system-ui';ctx.textAlign='left';
-  if(hist.length<1){ctx.fillStyle='#93a0c8';ctx.fillText('Aguardando a 1ª geração terminar…',pad.l,Hc/2);return;}
-  const sA=hist.map(h=>metric==='surv'?h.surv:(metric==='obst'?h.best:h.bestDist));
+  if(hist.length<1){ctx.fillStyle='#93a0c8';ctx.fillText('Aguardando o 1º descendente morrer…',pad.l,Hc/2);return;}
+  const sA=hist.map(h=>metric==='surv'?h.gen:(metric==='obst'?h.best:h.bestDist));
   const sB=metric==='surv'?null:hist.map(h=>metric==='obst'?h.avg:h.avgDist);
-  let ymax=Math.max(1,...sA);if(metric==='obst')ymax=Math.max(ymax,evo.cfg.goal*1.1);if(metric==='surv')ymax=100;
+  let ymax=Math.max(1,...sA);if(metric==='obst')ymax=Math.max(ymax,evo.cfg.goal*1.1);
   const step=Math.pow(10,Math.floor(Math.log10(ymax)));let top=Math.ceil(ymax/step*2)/2*step;if(top<ymax)top=ymax;
   const X=i=>pad.l+(hist.length<2?pw/2:i/(hist.length-1)*pw),Y=v=>pad.t+ph-(v/top)*ph;
   ctx.strokeStyle='#26335a';ctx.fillStyle='#93a0c8';ctx.textAlign='right';
   for(let k=0;k<=5;k++){const v=top*k/5,y=Y(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(Wc-pad.r,y);ctx.stroke();ctx.fillText(v>=100?Math.round(v):v.toFixed(v%1?1:0),pad.l-6,y+4);}
   ctx.textAlign='center';const nx=Math.min(8,hist.length);
   for(let k=0;k<nx;k++){const i=nx<2?0:Math.round(k*(hist.length-1)/(nx-1));ctx.fillText(hist[i].gen,X(i),Hc-10);}
-  ctx.fillText('Geração',pad.l+pw/2,Hc-0);
+  ctx.fillText('Evento de descendência',pad.l+pw/2,Hc-0);
   const line=(arr,col,wd)=>{ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.beginPath();arr.forEach((v,i)=>{i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v));});ctx.stroke();
     if(arr.length<60){ctx.fillStyle=col;arr.forEach((v,i)=>{ctx.beginPath();ctx.arc(X(i),Y(v),2.5,0,7);ctx.fill();});}ctx.lineWidth=1;};
   if(metric==='obst'){ctx.strokeStyle='#fbbf24';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(pad.l,Y(evo.cfg.goal));ctx.lineTo(Wc-pad.r,Y(evo.cfg.goal));ctx.stroke();ctx.setLineDash([]);}
-  const g0=hist[0].gen,gN=hist[hist.length-1].gen;
-  for(const m of evo.markers){
-    if(m.gen<g0||m.gen>gN)continue;const i=Math.min(hist.length-1,Math.max(0,m.gen-g0));
-    ctx.strokeStyle=m.type==='mastery'?'#34d399':'#fb923c';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(X(i),pad.t);ctx.lineTo(X(i),pad.t+ph);ctx.stroke();ctx.setLineDash([]);
-  }
   if(sB)line(sB,'#34d399',2);
   line(sA,'#38bdf8',2);
   ctx.textAlign='left';let lx=pad.l;
-  const leg=[['#38bdf8',metric==='surv'?'Famílias que completaram a meta (%)':(metric==='obst'?'Melhor família (obst.)':'Melhor distância (m)')]];
-  if(sB)leg.push(['#34d399','Média das famílias']);
+  const leg=[['#38bdf8',metric==='surv'?'Descendentes acumulados':(metric==='obst'?'Recorde de obstáculos':'Recorde de distância (m)')]];
+  if(sB)leg.push(['#34d399','Média atual das famílias']);
   if(metric==='obst')leg.push(['#fbbf24','Meta']);
-  leg.push(['#34d399','100% atingido'],['#fb923c','Novo obstáculo']);
   for(const [c,t] of leg){ctx.fillStyle=c;ctx.fillRect(lx,12,12,4);ctx.fillStyle='#e6ecff';ctx.fillText(t,lx+16,17);lx+=ctx.measureText(t).width+26;}
 }
 const cfg={nFam:8,goal:40,K:4,accel:0.0012,maxSpeed:13,gapRand:0.9,pLow:false,pMid:false,pHigh:false,wall:false,giant:false,spikesRow:false,
@@ -889,14 +898,16 @@ function userLog(msg){logEvt(evo,'acao',msg);ui.dirty.log=true;}
 function stepOne(){
   simTick(evo.sim);
   if(evo.sim.over){
-    finishGeneration(evo);ui.dirty.chart=ui.dirty.log=true;
-    if(ui.stopAtGen!==null&&evo.gen>ui.stopAtGen){ui.running=false;ui.stopAtGen=null;}
+    evo.totalTicks+=evo.sim.world.tick;
+    evo.sim=makeSim(evo);
+    ui.dirty.chart=ui.dirty.log=true;
+    if(ui.stopAtGen!==null&&evo.totalDescendants>=ui.stopAtGen){ui.running=false;ui.stopAtGen=null;}
   }
 }
 function runBudget(ms){const t0=performance.now();let n=0;while(ui.running){stepOne();if((++n&15)===0&&performance.now()-t0>ms)break;}}
 function newPlay(){
   const d=makeDino({color:'#e2e8f0',famCode:'VOCÊ',id:'HUMANO'},0);d.human=true;
-  play.sim=createSimRaw(cfg,(Math.random()*4294967296)>>>0,[d],Infinity,Infinity);play.sim.goal=Infinity;play.acc=0;
+  play.sim=createSimRaw(cfg,(Math.random()*4294967296)>>>0,[d],Infinity,Infinity,false);play.sim.goal=Infinity;play.acc=0;
 }
 function runPlay(dt){
   if(!play.sim)newPlay();const s=play.sim;if(s.over)return;
@@ -906,11 +917,11 @@ function runPlay(dt){
   if(s.over){const sc=Math.floor(s.world.dist/10);if(sc>play.best)play.best=sc;}
 }
 function stableCount(){return evo.fams.filter(f=>f.streak>=cfg.K).length;}
-function tagF(f){return '<span class="dot" style="background:'+f.color+'"></span><span class="mono">'+f.code+' · '+f.color+'</span>';}
+function tagF(f){return '<span class="dot" style="background:'+f.color+'"></span><span class="mono">'+f.code+' · G'+f.famGen+'</span>';}
 function updateStatusChip(){
   const c=$('statusChip');let t,cl='pill';
   if(ui.tab==='play')t='Pausado — modo Jogar Você';
-  else if(ui.running&&ui.stopAtGen!==null){t='Avançando 1 geração…';cl+=' run';}
+  else if(ui.running&&ui.stopAtGen!==null){t='Avançando…';cl+=' run';}
   else if(ui.running){t='Rodando';cl+=' run';}
   else if(!ui.started)t='Aguardando início';
   else t='Pausado';
@@ -920,20 +931,20 @@ function updateStatusChip(){
 }
 function updateMetrics(){
   const s=evo.sim,w=s.world,N=evo.fams.length,st=stableCount();
-  $('mGen').textContent=evo.gen;$('mAlive').textContent=s.aliveCount+'/'+N;$('mSurv').textContent=Math.round(s.aliveCount/N*100)+'%';
+  $('mGen').textContent=evo.gen;$('mAlive').textContent=s.aliveCount+'/'+N;$('mSurv').textContent=String(evo.totalDescendants);
   $('mRecord').textContent=evo.recordPassed;$('mSpeed').textContent=w.speed.toFixed(1);$('mDist').textContent=Math.floor(w.dist/10)+' m';
   let cl='',txt;
   if(evo.mastered){cl='ok';txt='Domínio 100% Atingido!';}
   else if(evo.adapting){cl='warn';txt='Adaptando ao novo obstáculo';}
-  else if(st>0){cl='warn';txt=st+'/'+N+' famílias 100% estáveis';}
-  else txt='Em evolução';
+  else if(st>0){cl='warn';txt=st+'/'+N+' famílias estáveis';}
+  else txt='Evolução independente';
   const b=$('msStatus');b.textContent=txt;b.className='badge '+cl;
   $('msBar').style.width=(st/N*100)+'%';
-  $('msStable').textContent=st+'/'+N+' famílias 100% estáveis · última geração: '+evo.lastDone+'/'+N+' completaram';
-  $('msGoalTxt').textContent='Meta: '+cfg.goal+' obstáculos sem colidir, '+cfg.K+' gerações seguidas, todas as famílias';
+  $('msStable').textContent=st+'/'+N+' famílias estáveis · descendentes gerados: '+evo.totalDescendants;
+  $('msGoalTxt').textContent='Cada família gera novo descendente ao morrer · sem esperar as outras';
   $('msStreak').textContent=Math.min(evo.streak,cfg.K)+'/'+cfg.K;$('msPhase').textContent=evo.phase.label;
-  if(evo.mastered){$('msGens').textContent=evo.mastered.phaseGens+' gerações';$('msTime').textContent=fmtTime(evo.mastered.simTicks/60)+' · '+fmtTime(evo.mastered.realMs/1000);}
-  else{$('msGens').textContent='em andamento: '+(evo.gen-evo.phase.startGen+1);$('msTime').textContent='—';}
+  if(evo.mastered){$('msGens').textContent=evo.mastered.phaseGens+' ciclos';$('msTime').textContent=fmtTime(evo.mastered.simTicks/60)+' · '+fmtTime(evo.mastered.realMs/1000);}
+  else{$('msGens').textContent='descendentes: '+evo.totalDescendants;$('msTime').textContent='—';}
   $('msTotal').textContent=fmtTime((evo.totalTicks+w.tick)/60);$('msReal').textContent=fmtTime(evo.realMs/1000);
   $('labState').textContent=evo.pendingOps.length?'⚡ Mutação manual pendente: '+evo.pendingOps.map(o=>opLabel(evo,o)).join(' · '):'Sem mutação automática · mutações manuais aplicadas: '+evo.manualMuts;
   $('mutBadge').textContent=evo.pendingOps.length?'Mutação manual armada':'Sem mutação automática';
@@ -948,28 +959,29 @@ function updateRoster(){
     const sel=$('labTarget');sel.innerHTML='<option value="all">Todas</option>'+evo.fams.map(f=>'<option value="'+f.idx+'">'+f.code+'</option>').join('');sel.value=ui.sel?String(ui.sel):'all';
   }
   s.dinos.forEach((d,i)=>{const c=el.children[i];if(!c)return;
-    c.className='rchip'+(d.finished?' ok':(d.alive?'':' dead'))+(ui.sel===d.brain.famIdx?' sel':'');c.lastChild.textContent=d.finished?'✔':d.passed;});
+    const f=evo.fams[i];
+    c.className='rchip'+(d.alive?(d.finished?' ok':''):' dead')+(ui.sel===d.brain.famIdx?' sel':'');c.lastChild.textContent='G'+f.famGen+'·'+d.passed;});
 }
-function famResult(d){
-  if(d.finished)return '<span style="color:var(--ok)">✔ completou a meta</span>';
-  if(!d.alive)return '<span style="color:var(--bad)">✖ morreu em '+describeKiller(d.killer)+'</span>';
-  return 'correndo…';
+function famResult(f,d){
+  if(!d.alive)return '<span style="color:var(--bad)">✖ morreu · gerando G'+f.famGen+'</span>';
+  if(f.gens>0)return '<span style="color:var(--ok)">correndo (G'+f.famGen+')</span><br><span class="note">últ. morte: '+(f.lastKiller||'—')+'</span>';
+  return '<span style="color:var(--ok)">correndo (1º descendente)</span>';
 }
 function famAdaptCell(f,liveTicks){
   if(f.adaptTicks!==null){
-    const sub='<br><span class="note">'+f.adaptGens+' ger.'+(f.totalAdaptTicks>f.adaptTicks?' · total '+fmtYears(f.totalAdaptTicks):'')+'</span>';
+    const sub='<br><span class="note">'+f.famGen+' ger. da família</span>';
     return '<span style="color:var(--ok);font-weight:700">✔ '+fmtYears(f.adaptTicks)+'</span>'+sub;
   }
-  return '<span style="color:var(--warn)">adaptando…</span><br><span class="note">'+fmtYears(liveTicks)+'</span>';
+  return '<span style="color:var(--warn)">correndo…</span><br><span class="note">'+fmtYears(liveTicks)+'</span>';
 }
 function updateFamTab(){
   const s=evo.sim;
   const livePhaseTicks=Math.max(0,(evo.totalTicks+s.world.tick)-evo.phase.startTicks);
   const adapted=evo.fams.filter(f=>f.adaptTicks!==null);
   const avgAdapt=adapted.length?' · média adaptação ('+adapted.length+'/'+evo.fams.length+'): <b>'+fmtYears(adapted.reduce((a,f)=>a+f.adaptTicks,0)/adapted.length)+'</b>':'';
-  $('sumBox').innerHTML='Geração <b>'+evo.gen+'</b> · semente '+s.world.seed+' · treino por reforço: <b>'+(cfg.train?'ligado':'desligado')+'</b> ('+evo.trainEpsTotal+' episódios)'+avgAdapt+' · 1 ano = 1 min simulado';
+  $('sumBox').innerHTML='Geração média <b>'+evo.gen+'</b> · descendentes gerados: <b>'+evo.totalDescendants+'</b> · treino: <b>'+(cfg.train?'ligado':'desligado')+'</b>'+avgAdapt;
   const h=evo.fams.map((f,i)=>{const d=s.dinos[i];
-    return '<tr class="'+(ui.sel===f.idx?'sel':'')+'" data-f="'+f.idx+'"><td>'+tagF(f)+'</td><td class="mono">'+d.brain.id+'</td><td>'+famResult(d)+(f.gens?'<br><span class="note">última: '+(f.lastDone?'✔ completou':'✖ '+(f.lastKiller||'—'))+'</span>':'')+'</td><td>'+d.passed+'<span class="note"> (melhor '+Math.max(f.bestPassed,d.passed)+')</span></td><td>'+Math.min(f.streak,cfg.K)+'/'+cfg.K+(f.streak>=cfg.K?' ✔':'')+'</td><td>'+famAdaptCell(f,livePhaseTicks)+'</td><td>'+f.lastDJ+'<span class="note"> / '+f.djTotal+'</span></td><td>'+f.trainEps+' ep.</td><td>'+f.mutCount+'</td><td><button class="mini warn" data-mut="'+f.idx+'">Mutar</button></td></tr>';}).join('');
+    return '<tr class="'+(ui.sel===f.idx?'sel':'')+'" data-f="'+f.idx+'"><td>'+tagF(f)+'</td><td class="mono">'+d.brain.id+'</td><td>'+famResult(f,d)+'</td><td>'+d.passed+'<span class="note"> (melhor '+Math.max(f.bestPassed,d.passed)+')</span></td><td>'+Math.min(f.streak,cfg.K)+'/'+cfg.K+(f.streak>=cfg.K?' ✔':'')+'</td><td>'+famAdaptCell(f,livePhaseTicks)+'</td><td>'+f.lastDJ+'<span class="note"> / '+f.djTotal+'</span></td><td>'+f.trainEps+' ep.</td><td>'+f.mutCount+'</td><td><button class="mini warn" data-mut="'+f.idx+'">Mutar</button></td></tr>';}).join('');
   if(h!==ui.famHtml){$('famBody').innerHTML=h;ui.famHtml=h;}
 }
 const LOGF=[['all','Tudo'],['ger','Gerações'],['fam','Famílias'],['mut','Mutações'],['marco','Marcos 100%'],['obst','Obstáculos'],['acao','Ações']];
@@ -981,7 +993,7 @@ function updateLog(){
   $('logList').innerHTML=rows.join('')||'<div class="note">Sem registros.</div>';
 }
 function updateObs(){
-  $('djInfo').innerHTML='Pulos duplos na última geração: '+evo.fams.map(f=>'<span class="mono">'+f.code.slice(4)+': <b>'+f.lastDJ+'</b></span>').join(' · ')+' &nbsp;|&nbsp; total acumulado: <b>'+evo.fams.reduce((a,f)=>a+f.djTotal,0)+'</b>';
+  $('djInfo').innerHTML='Pulos duplos no último ciclo de cada família: '+evo.fams.map(f=>'<span class="mono">'+f.code.slice(4)+': <b>'+f.lastDJ+'</b></span>').join(' · ')+' &nbsp;|&nbsp; total acumulado: <b>'+evo.fams.reduce((a,f)=>a+f.djTotal,0)+'</b>';
 }
 function updateTabs(){
   if(ui.tab==='fam')updateFamTab();
@@ -1013,7 +1025,7 @@ function loop(ts){
       else{acc+=dt*SPEEDS[ui.speed];let n=0;while(acc>=TICK_MS&&n<60&&ui.running){stepOne();acc-=TICK_MS;n++;}if(acc>TICK_MS*60)acc=0;}
     }
     if(ui.tab==='play'&&play.sim){const s=play.sim;drawScene($('playCanvas'),s,{solo:true,hud:'Você · obstáculos '+s.dinos[0].passed,over:s.over?'Game Over':null,over2:'Espaço para reiniciar'});}
-    else drawScene($('game'),evo.sim,{sel:ui.sel,hud:'Ger '+evo.gen+' · famílias vivas '+evo.sim.aliveCount+'/'+evo.fams.length+' · '+(ui.speed==='turbo'?'Turbo':ui.speed+'x')});
+    else drawScene($('game'),evo.sim,{sel:ui.sel,hud:'Geração média '+evo.gen+' · descendentes '+evo.totalDescendants+' · '+(ui.speed==='turbo'?'Turbo':ui.speed+'x')});
     if(ts-lastUi>120){lastUi=ts;updateStatusChip();updateMetrics();updateRoster();updateTabs();}
   }catch(e){ui.running=false;showError(e);}
 }
@@ -1023,11 +1035,11 @@ function startPause(){
   else{ui.running=true;ui.stopAtGen=null;if(!ui.started){ui.started=true;userLog('Iniciou a simulação.');}else userLog('Retomou a simulação.');}
 }
 $('btnStart').onclick=startPause;
-$('btnStep').onclick=()=>{if(ui.tab==='play')return;ui.started=true;ui.stopAtGen=evo.gen;ui.running=true;userLog('Avançar 1 geração (geração '+evo.gen+').');};
+$('btnStep').onclick=()=>{if(ui.tab==='play')return;ui.started=true;ui.stopAtGen=evo.totalDescendants+1;ui.running=true;userLog('Avançar até o próximo descendente.');};
 $('btnReset').onclick=()=>{
   cfg.nFam=Math.max(4,Math.min(12,parseInt($('optNFam').value)||8));
   evo=createEvo(cfg);ui.running=false;ui.started=false;ui.stopAtGen=null;ui.rosterKey='';ui.sel=0;ui.famHtml='';acc=0;
-  ui.dirty.chart=ui.dirty.log=true;userLog('Resetou a simulação: '+cfg.nFam+' famílias com genomas aleatórios.');toast('Simulação resetada.');
+  ui.dirty.chart=ui.dirty.log=true;userLog('Resetou a simulação: '+cfg.nFam+' famílias independentes.');toast('Simulação resetada.');
 };
 (function(){
   const box=$('speedBtns');
